@@ -15,7 +15,7 @@ class ClassicResultConcurrencyTest extends TestCase
 		}
 		$stateFile = tempnam(sys_get_temp_dir(), 'robokassa-concurrent-');
 		$barrierFile = $stateFile . '-barrier';
-		file_put_contents($stateFile, json_encode(array('order' => array('id' => 42, 'status' => 'pending'), 'cart_calls' => 0)));
+		file_put_contents($stateFile, json_encode(array('order' => array('id' => 42, 'status' => 'pending', 'total' => 100, 'payment_method' => 'robokassa'), 'cart_calls' => 0)));
 		$processes = array();
 		try {
 			$processes[] = $this->startWorker($socket, $stateFile, $barrierFile, 'wc-custom-paid');
@@ -59,7 +59,7 @@ class ClassicResultConcurrencyTest extends TestCase
 	private function startWorker($socket, $stateFile, $barrierFile, $status): array
 	{
 		$process = proc_open(
-			array(PHP_BINARY, dirname(__DIR__) . '/Support/ResultConcurrencyWorker.php', $socket, $stateFile, $barrierFile, $status),
+			array(ROBOKASSA_TEST_PHP_BINARY, dirname(__DIR__) . '/Support/ResultConcurrencyWorker.php', $socket, $stateFile, $barrierFile, $status),
 			array(0 => array('pipe', 'r'), 1 => array('pipe', 'w'), 2 => array('pipe', 'w')),
 			$pipes
 		);

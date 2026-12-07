@@ -1,7 +1,7 @@
 {
 	"name": "robokassa/woocommerce",
 	"description": "Официальный модуль приема платежей Robokassa для WordPress WooCommerce",
-	"version": "1.9.2",
+	"version": "2.0.0",
 	"type": "wordpress-plugin",
 	"license": "GPL-2.0-or-later",
 	"homepage": "https://robokassa.com",
@@ -16,15 +16,26 @@
 		"composer/installers": "^1.12 || ^2.0"
 	},
 	"require-dev": {
-		"phpunit/phpunit": "^9.6"
+		"phpunit/phpunit": "^9.6",
+		"wp-coding-standards/wpcs": "^3.4",
+		"phpcompatibility/phpcompatibility-wp": "^2.1"
 	},
 	"scripts": {
-		"test": "phpunit",
-		"test:coverage": "phpdbg -qrr vendor/bin/phpunit --coverage-text"
+		"test": "phpunit --do-not-cache-result",
+		"test:coverage": "@php scripts/coverage.php",
+		"test:coverage:check": "@php scripts/check-coverage.php test-results/coverage.xml 85",
+		"lint": "@php scripts/lint.php",
+		"lint:compat": "phpcs --standard=phpcs.xml.dist",
+		"lint:wpcs": "phpcs --standard=phpcs-wpcs.xml.dist",
+		"lint:wpcs:audit": "phpcs --standard=WordPress --extensions=php --ignore='vendor/*,node_modules/*,tests/*,.wp-env-home/*,.cache/*,artifacts/*' ."
 	},
 	"config": {
 		"allow-plugins": {
-			"composer/installers": false
+			"composer/installers": false,
+			"dealerdirect/phpcodesniffer-composer-installer": true
+		},
+		"platform": {
+			"php": "7.4.0"
 		}
 	},
 	"keywords": [

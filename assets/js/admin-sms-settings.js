@@ -157,7 +157,8 @@ function robokassa_payment_disabler(id) {
 	var e = document.getElementById("sms" + id + "_enabled");
 	var value = e.checked;
 	elem = document.getElementById("sms" + id + "_text");
-	elem.disabled = !(value);
+	elem.disabled = false;
+	elem.readOnly = !value;
 }
 
 function robokassa_payment_counter(e, id) {
@@ -192,7 +193,8 @@ function robokassa_payment_counter(e, id) {
 		cur_count = cur_count + 25;
 	}
 	if (text.indexOf('{order_number}') + 1) {
-		cur_count = cur_count + window.next_order - 14;
+		var orderNumberLength = typeof window.next_order === 'number' && isFinite(window.next_order) ? window.next_order : 6;
+		cur_count = cur_count + orderNumberLength - 14;
 	}
 
 	matcher = e.value.match(/[ЖжЧчШшЩщЮюЯя]/g);

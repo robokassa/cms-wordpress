@@ -1,5 +1,9 @@
 <?php
 
+if (!defined('ABSPATH')) {
+	define('ABSPATH', dirname(__DIR__, 2) . '/');
+}
+
 if (!defined('MINUTE_IN_SECONDS')) {
 	define('MINUTE_IN_SECONDS', 60);
 }
@@ -157,6 +161,10 @@ class WC_Order_Item_Product extends WC_Order_Item {
 		$this->meta[$key] = $value;
 	}
 
+	public function delete_meta_data($key) {
+		unset($this->meta[$key]);
+	}
+
 	public function save() {
 	}
 
@@ -271,6 +279,34 @@ class WC_Order {
 		return isset($this->data['shipping']) ? $this->data['shipping'] : 0;
 	}
 
+	public function get_shipping_tax() {
+		return $this->data['shipping_tax'] ?? 0;
+	}
+
+	public function get_currency() {
+		return $this->data['currency'] ?? 'RUB';
+	}
+
+	public function get_billing_email() {
+		return $this->data['billing_email'] ?? 'buyer@example.test';
+	}
+
+	public function get_transaction_id() {
+		return $this->data['transaction_id'] ?? '';
+	}
+
+	public function set_transaction_id($transactionId) {
+		$this->data['transaction_id'] = $transactionId;
+	}
+
+	public function get_cart_tax() {
+		return $this->data['cart_tax'] ?? 0;
+	}
+
+	public function get_item_count() {
+		return array_sum(array_map(static function ($item) { return $item->get_quantity(); }, $this->get_items()));
+	}
+
 	public function get_id() {
 		return isset($this->data['id']) ? $this->data['id'] : 0;
 	}
@@ -373,6 +409,20 @@ class WC_Order {
 		return true;
 	}
 
+	public function set_status($status) {
+		$previous = $this->get_status();
+		$this->data['status'] = $status;
+		return array('from' => $previous, 'to' => $status);
+	}
+
+	public function get_data_store() {
+		return new class {
+			public function update($order) {
+				$order->save();
+			}
+		};
+	}
+
 	public function read_meta_data($force = false) {
 		if ($force && isset($GLOBALS['robokassa_test_orders'][$this->get_id()])) {
 			$orders = $GLOBALS['robokassa_test_order_cache'] ?? $GLOBALS['robokassa_test_orders'];
@@ -383,6 +433,10 @@ class WC_Order {
 
 	public function get_date_paid($context = 'view') {
 		return $this->data['date_paid'] ?? null;
+	}
+
+	public function set_date_paid($value) {
+		$this->data['date_paid'] = $value;
 	}
 
 	public function is_paid() {
@@ -463,12 +517,18 @@ class WC_Payment_Gateway {
 	public $enabled = 'yes';
 	public $supports = array();
 	public $form_fields = array();
+	public $settings = array();
 
 	public function init_settings() {
+		$this->settings = get_option('woocommerce_' . $this->id . '_settings', array());
 	}
 
 	public function get_option($key, $default = '') {
-		return get_option($key, $default);
+		return array_key_exists($key, $this->settings) ? $this->settings[$key] : $default;
+	}
+
+	public function process_admin_options() {
+		return true;
 	}
 
 	public function is_available() {
@@ -483,6 +543,32 @@ class WC_Payment_Gateway {
 class wpdb {
 	public $prefix = 'wp_';
 	public $last_error = '';
+
+	public function __call($method, $arguments) {
+		if ($method === 'prepare') {
+			$sql = array_shift($arguments);
+			if (count($arguments) === 1 && is_array($arguments[0])) {
+				$arguments = $arguments[0];
+			}
+			return preg_replace_callback('/%[sdf]/', static function ($match) use (&$arguments) {
+				$value = array_shift($arguments);
+				if ($match[0] === '%d') {
+					return (string)(int)$value;
+				}
+				if ($match[0] === '%f') {
+					return (string)(float)$value;
+				}
+				return "'" . str_replace("'", "''", (string)$value) . "'";
+			}, $sql);
+		}
+		if ($method === 'get_var') {
+			return preg_match('/GET_LOCK|RELEASE_LOCK|IS_USED_LOCK/', $arguments[0]) ? '1' : null;
+		}
+		if ($method === 'query') {
+			return 0;
+		}
+		throw new BadMethodCallException('неподдерживаемый метод wpdb stub: ' . $method);
+	}
 }
 
 class WC_Data_Store {
@@ -515,6 +601,23 @@ class Robokassa_Test_Session {
 	}
 }
 
+class WC_Cart {
+	public $fees = array();
+	private $total;
+
+	public function __construct($total = 100) {
+		$this->total = $total;
+	}
+
+	public function get_cart_contents_total() {
+		return $this->total;
+	}
+
+	public function add_fee($name, $amount, $taxable = false) {
+		$this->fees[] = compact('name', 'amount', 'taxable');
+	}
+}
+
 class Robokassa_Test_WC_Container {
 	public $session;
 	public $cart;
@@ -532,11 +635,11 @@ function get_option($key, $default = false) {
 }
 
 function get_query_var($key, $default = '') {
-	return $default;
+	return $GLOBALS['robokassa_test_query_vars'][$key] ?? $default;
 }
 
 function update_option($key, $value, $autoload = null) {
-	$GLOBALS['robokassa_test_options'][$key] = $value;
+	$GLOBALS['robokassa_test_options'][$key] = apply_filters('sanitize_option_' . $key, $value, $key, $value);
 	return true;
 }
 
@@ -558,15 +661,52 @@ function add_action($hook, $callback, $priority = 10, $acceptedArgs = 1) {
 }
 
 function do_action($hook, ...$args) {
+	$GLOBALS['robokassa_test_action_counts'][$hook] = ($GLOBALS['robokassa_test_action_counts'][$hook] ?? 0) + 1;
 	foreach ($GLOBALS['robokassa_test_actions'][$hook] ?? array() as $action) {
 		call_user_func_array($action[0], array_slice($args, 0, $action[1]));
 	}
 }
 
 function add_filter($hook, $callback, $priority = 10, $acceptedArgs = 1) {
-	if (in_array($hook, array('woocommerce_payment_complete_order_status', 'woocommerce_new_order_note_data'), true)) {
-		$GLOBALS['robokassa_test_filters'][$hook][$priority][] = array($callback, $acceptedArgs);
+	$GLOBALS['robokassa_test_filters'][$hook][$priority][] = array($callback, $acceptedArgs);
+}
+
+function did_action($hook) {
+	return $GLOBALS['robokassa_test_action_counts'][$hook] ?? 0;
+}
+
+function register_setting($group, $name, $args = array()) {
+	$GLOBALS['robokassa_test_registered_settings'][$group][$name] = $args;
+	if (isset($args['sanitize_callback'])) {
+		add_filter('sanitize_option_' . $name, $args['sanitize_callback']);
 	}
+}
+
+function add_settings_error($setting, $code, $message, $type = 'error') {
+	$GLOBALS['robokassa_test_settings_errors'][] = compact('setting', 'code', 'message', 'type');
+}
+
+function settings_errors() {
+}
+
+function sanitize_textarea_field($value) {
+	return trim(strip_tags((string)$value));
+}
+
+function esc_url_raw($value, $protocols = array('http', 'https')) {
+	$value = trim((string)$value);
+	$scheme = parse_url($value, PHP_URL_SCHEME);
+	return $scheme !== null && $scheme !== false && !in_array(strtolower($scheme), $protocols, true) ? '' : $value;
+}
+
+function wp_kses($value, $allowed = array()) {
+	$tags = implode('', array_map(static function ($tag) { return '<' . $tag . '>'; }, array_keys($allowed)));
+	$value = strip_tags((string)$value, $tags);
+	return preg_replace('/\s+on[a-z]+\s*=\s*(?:"[^"]*"|\x27[^\x27]*\x27|[^\s>]+)/i', '', $value);
+}
+
+function wp_kses_post($value) {
+	return wp_kses($value, array_fill_keys(array('a', 'p', 'div', 'span', 'br', 'strong', 'em', 'b', 'i', 'ul', 'li'), array()));
 }
 
 function remove_filter($hook, $callback, $priority = 10) {
@@ -619,6 +759,10 @@ function wc_format_decimal($value, $decimals = 2) {
 
 function sanitize_text_field($value) {
 	return trim(strip_tags((string)$value));
+}
+
+function sanitize_key($value) {
+	return preg_replace('/[^a-z0-9_\-]/', '', strtolower((string)$value));
 }
 
 function wp_unslash($value) {
@@ -699,11 +843,40 @@ function wp_remote_retrieve_body($response) {
 }
 
 function wp_schedule_single_event($timestamp, $hook, $args = array()) {
+	if (!empty($GLOBALS['robokassa_test_schedule_failure'])) { return false; }
 	$GLOBALS['robokassa_test_scheduled_events'][] = compact('timestamp', 'hook', 'args');
 	return true;
 }
 
+function wp_next_scheduled($hook, $args = array()) {
+	$timestamps = array();
+	foreach ($GLOBALS['robokassa_test_scheduled_events'] ?? array() as $event) {
+		if ($event['hook'] === $hook && $event['args'] === $args) {
+			$timestamps[] = $event['timestamp'];
+		}
+	}
+	return $timestamps ? min($timestamps) : false;
+}
+
+function wp_schedule_event($timestamp, $recurrence, $hook, $args = array()) {
+	$GLOBALS['robokassa_test_scheduled_events'][] = compact('timestamp', 'recurrence', 'hook', 'args');
+	return true;
+}
+
+function wp_clear_scheduled_hook($hook, $args = array()) {
+	$count = 0;
+	foreach ($GLOBALS['robokassa_test_scheduled_events'] ?? array() as $key => $event) {
+		if ($event['hook'] === $hook && $event['args'] === $args) {
+			unset($GLOBALS['robokassa_test_scheduled_events'][$key]);
+			$count++;
+		}
+	}
+	$GLOBALS['robokassa_test_scheduled_events'] = array_values($GLOBALS['robokassa_test_scheduled_events'] ?? array());
+	return $count;
+}
+
 function as_schedule_single_action($timestamp, $hook, $args = array(), $group = '', $unique = false) {
+	if (!empty($GLOBALS['robokassa_test_schedule_failure'])) { return false; }
 	$GLOBALS['robokassa_test_scheduled_events'][] = compact('timestamp', 'hook', 'args', 'group', 'unique');
 	return count($GLOBALS['robokassa_test_scheduled_events']);
 }

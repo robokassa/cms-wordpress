@@ -16,9 +16,9 @@ class RobokassaPayAPITest extends TestCase {
 			$_SERVER['SERVER_PROTOCOL'] = $protocol;
 		}
 		$requests = array();
-		$GLOBALS['robokassa_test_stream_callback'] = function ($url) use (&$requests) {
+		$GLOBALS['robokassa_test_http_callback'] = function ($method, $url) use (&$requests) {
 			$requests[] = $url;
-			return '<Currencies><Result><Code>0</Code></Result></Currencies>';
+			return array('response' => array('code' => 200), 'body' => '<Currencies><Result><Code>0</Code></Result></Currencies>');
 		};
 		try {
 			$result = (new RobokassaPayAPI('merchant', 'pass1', 'pass2'))->getCurrLabels();

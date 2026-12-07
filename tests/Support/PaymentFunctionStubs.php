@@ -10,6 +10,10 @@ namespace Robokassa\Payment {
 }
 
 namespace {
+	function wcs_cart_contains_subscription() {
+		return !empty($GLOBALS['robokassa_test_cart_subscription']);
+	}
+
 	function wcs_order_contains_subscription($order = null) {
 		return !empty($GLOBALS['robokassa_test_subscriptions']);
 	}

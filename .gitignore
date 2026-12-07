@@ -1,4 +1,5 @@
 .idea
+/.openidea/
 .DS_Store
 **/.DS_Store
 .*txt
@@ -6,3 +7,11 @@
 /vendor/
 /.phpunit.result.cache
 /data/robokassa_DEBUG.txt
+
+/node_modules/
+/.wp-env-home/
+/artifacts/
+/playwright-report/
+/test-results/
+/.phpunit.cache/
+/.cache/

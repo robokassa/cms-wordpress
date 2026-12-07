@@ -1,5 +1,9 @@
 <?php
 
+if (!defined('ROBOKASSA_TEST_PHP_BINARY')) {
+	define('ROBOKASSA_TEST_PHP_BINARY', getenv('ROBOKASSA_TEST_PHP_BINARY') ?: (PHP_SAPI === 'phpdbg' ? PHP_BINDIR . '/php' : PHP_BINARY));
+}
+
 require_once __DIR__ . '/Support/WordPressWooCommerceStubs.php';
 require_once __DIR__ . '/Support/PaymentFunctionStubs.php';
 require_once __DIR__ . '/Support/TestCase.php';

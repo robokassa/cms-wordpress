@@ -1,0 +1,31 @@
+{
+  "name": "robokassa-woocommerce-tests",
+  "private": true,
+  "scripts": {
+    "env:start": "node scripts/wp-env.mjs start",
+    "env:stop": "node scripts/wp-env.mjs stop",
+    "test:wc": "node scripts/run-woocommerce-tests.mjs",
+    "test:subscriptions": "node scripts/run-subscription-tests.mjs",
+    "test:e2e": "node scripts/run-browser-tests.mjs",
+    "build:release": "python3 scripts/build-release.py",
+    "test:release": "node scripts/run-woocommerce-tests.mjs --release",
+    "test:all": "composer test && npm run test:js && npm run test:wc && npm run test:e2e && npm run test:subscriptions && npm run test:release",
+    "test:e2e:install": "node scripts/run-browser-tests.mjs install",
+    "test:js": "node --test tests/JavaScript/*.test.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.0",
+    "@wordpress/env": "12.1.0"
+  },
+  "overrides": {
+    "isomorphic-git": "1.44.12",
+    "qs": "6.17.1",
+    "glob": "14.0.6",
+    "minimatch": "11.0.10",
+    "ws": "8.23.1"
+  },
+  "engines": {
+    "node": ">=24.18.0",
+    "npm": ">=11.16.0"
+  }
+}

@@ -28,12 +28,12 @@ class PaymentObjectManager {
 	public function getKnownPaymentObjects() {
 		$codes = array();
 
-		foreach (Helper::$paymentObjects as $paymentObject) {
-			if (!isset($paymentObject['code'])) {
+		foreach ( Helper::$paymentObjects as $paymentObject ) {
+			if ( ! isset( $paymentObject['code'] ) ) {
 				continue;
 			}
 
-			$codes[] = (string)$paymentObject['code'];
+			$codes[] = (string) $paymentObject['code'];
 		}
 
 		return $codes;
@@ -45,9 +45,9 @@ class PaymentObjectManager {
 	 * @return string
 	 */
 	public function getDefaultPaymentObject() {
-		$paymentObject = get_option($this->globalOptionKey, 'commodity');
+		$paymentObject = get_option( $this->globalOptionKey, 'commodity' );
 
-		return $this->normalizePaymentObject((string)$paymentObject);
+		return $this->normalizePaymentObject( (string) $paymentObject );
 	}
 
 	/**
@@ -57,21 +57,25 @@ class PaymentObjectManager {
 	 *
 	 * @return string
 	 */
-	public function getItemPaymentObject($item) {
+	public function getItemPaymentObject( $item ) {
+		$snapshot = OrderItemSnapshot::get( $item );
+		if ( $snapshot !== null && isset( $snapshot['payment_object'] ) ) {
+			return $snapshot['payment_object'];
+		}
 		$defaultPaymentObject = $this->getDefaultPaymentObject();
-		$source = get_option($this->sourceOptionKey, 'global');
+		$source = get_option( $this->sourceOptionKey, 'global' );
 
-		if ($source !== 'product' || !$item instanceof WC_Order_Item_Product) {
+		if ( $source !== 'product' || ! $item instanceof WC_Order_Item_Product ) {
 			return $defaultPaymentObject;
 		}
 
 		$product = $item->get_product();
 
-		if (!$product instanceof WC_Product) {
+		if ( ! $product instanceof WC_Product ) {
 			return $defaultPaymentObject;
 		}
 
-		return $this->resolveProductPaymentObject($product, $defaultPaymentObject);
+		return $this->resolveProductPaymentObject( $product, $defaultPaymentObject );
 	}
 
 	/**
@@ -80,27 +84,29 @@ class PaymentObjectManager {
 	 * @return void
 	 */
 	public function renderProductPaymentObjectField() {
-		if (!function_exists('woocommerce_wp_select')) {
+		if ( ! function_exists( 'woocommerce_wp_select' ) ) {
 			return;
 		}
 
 		global $post;
 
-		if (!$post instanceof WP_Post) {
+		if ( ! $post instanceof WP_Post ) {
 			return;
 		}
 
-		$value = (string)get_post_meta($post->ID, $this->metaKey, true);
+		$value   = (string) get_post_meta( $post->ID, $this->metaKey, true );
 		$options = $this->getProductFieldOptions();
 
-		woocommerce_wp_select(array(
-			'id' => $this->metaKey,
-			'label' => 'Robokassa: предмет расчёта',
-			'options' => $options,
-			'value' => $value,
-			'desc_tip' => true,
-			'description' => 'Выберите предмет расчёта для передачи в Робокассу. Если значение не указано, будет использована настройка из общих параметров плагина.'
-		));
+		woocommerce_wp_select(
+			array(
+				'id'          => $this->metaKey,
+				'label'       => 'Robokassa: предмет расчёта',
+				'options'     => $options,
+				'value'       => $value,
+				'desc_tip'    => true,
+				'description' => 'Выберите предмет расчёта для передачи в Робокассу. Если значение не указано, будет использована настройка из общих параметров плагина.',
+			)
+		);
 	}
 
 	/**
@@ -110,24 +116,26 @@ class PaymentObjectManager {
 	 *
 	 * @return void
 	 */
-	public function saveProductPaymentObjectField($product) {
-		if (!$product instanceof WC_Product) {
+	// phpcs:disable WordPress.Security.NonceVerification.Missing -- nonce и право редактирования товара проверяются WooCommerce перед вызовом product-save hook
+	public function saveProductPaymentObjectField( $product ) {
+		if ( ! $product instanceof WC_Product ) {
 			return;
 		}
 
-		if (!isset($_POST[$this->metaKey])) {
+		if ( ! isset( $_POST[ $this->metaKey ] ) || ! is_string( $_POST[ $this->metaKey ] ) ) {
 			return;
 		}
 
-		$value = sanitize_text_field(wp_unslash($_POST[$this->metaKey]));
+		$value = sanitize_text_field( wp_unslash( $_POST[ $this->metaKey ] ) );
 
-		if ($value === '' || !$this->isKnownPaymentObject($value)) {
-			$product->delete_meta_data($this->metaKey);
+		if ( $value === '' || ! $this->isKnownPaymentObject( $value ) ) {
+			$product->delete_meta_data( $this->metaKey );
 			return;
 		}
 
-		$product->update_meta_data($this->metaKey, $value);
+		$product->update_meta_data( $this->metaKey, $value );
 	}
+	// phpcs:enable WordPress.Security.NonceVerification.Missing
 
 	/**
 	 * Возвращает значение предмета расчёта товара с учётом fallback.
@@ -137,14 +145,14 @@ class PaymentObjectManager {
 	 *
 	 * @return string
 	 */
-	private function resolveProductPaymentObject($product, $defaultPaymentObject) {
-		$paymentObject = $product->get_meta($this->metaKey, true);
+	private function resolveProductPaymentObject( $product, $defaultPaymentObject ) {
+		$paymentObject = $product->get_meta( $this->metaKey, true );
 
-		if ($paymentObject === '' || $paymentObject === null) {
+		if ( $paymentObject === '' || $paymentObject === null ) {
 			return $defaultPaymentObject;
 		}
 
-		return $this->normalizePaymentObject((string)$paymentObject);
+		return $this->normalizePaymentObject( (string) $paymentObject );
 	}
 
 	/**
@@ -153,14 +161,14 @@ class PaymentObjectManager {
 	 * @return array
 	 */
 	private function getProductFieldOptions() {
-		$options = array('' => 'Использовать настройку по умолчанию');
+		$options = array( '' => 'Использовать настройку по умолчанию' );
 
-		foreach (Helper::$paymentObjects as $paymentObject) {
-			if (!isset($paymentObject['code'], $paymentObject['title'])) {
+		foreach ( Helper::$paymentObjects as $paymentObject ) {
+			if ( ! isset( $paymentObject['code'], $paymentObject['title'] ) ) {
 				continue;
 			}
 
-			$options[(string)$paymentObject['code']] = (string)$paymentObject['title'];
+			$options[ (string) $paymentObject['code'] ] = (string) $paymentObject['title'];
 		}
 
 		return $options;
@@ -173,8 +181,8 @@ class PaymentObjectManager {
 	 *
 	 * @return bool
 	 */
-	private function isKnownPaymentObject($value) {
-		return in_array($value, $this->getKnownPaymentObjects(), true);
+	private function isKnownPaymentObject( $value ) {
+		return in_array( $value, $this->getKnownPaymentObjects(), true );
 	}
 
 	/**
@@ -184,8 +192,8 @@ class PaymentObjectManager {
 	 *
 	 * @return string
 	 */
-	private function normalizePaymentObject($value) {
-		if ($this->isKnownPaymentObject($value)) {
+	private function normalizePaymentObject( $value ) {
+		if ( $this->isKnownPaymentObject( $value ) ) {
 			return $value;
 		}
 

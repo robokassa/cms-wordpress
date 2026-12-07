@@ -10,6 +10,7 @@ class SecondReceiptTest extends TestCase
 	protected function setUp(): void
 	{
 		parent::setUp();
+		$GLOBALS['wpdb'] = new SecondReceiptOperationDatabase();
 		$this->setOptions(array(
 			'robokassa_payment_paymentMethod' => 'prepayment',
 			'robokassa_payment_sno' => 'osn',
@@ -23,6 +24,8 @@ class SecondReceiptTest extends TestCase
 		$GLOBALS['robokassa_test_orders'][42] = array(
 			'id' => 42,
 			'payment_method' => $gateway,
+			'date_paid' => time(),
+			'meta' => array('_robokassa_result_processed' => 'yes'),
 			'items' => array(new \WC_Order_Item_Product(
 				new \WC_Product('Marked item'),
 				1,
@@ -66,7 +69,7 @@ class SecondReceiptTest extends TestCase
 
 			$this->assertSame(1, $manager->validations);
 			$order = \wc_get_order(42);
-			$this->assertGreaterThan(0, $order->get_meta('_robokassa_second_receipt_operation_id'));
+			$this->assertSame('', $order->get_meta('_robokassa_second_receipt_operation_id'));
 			$this->assertCount(1, $order->export_data()['notes']);
 			$this->assertStringContainsString('Заполните маркировку', $order->export_data()['notes'][0]);
 		} finally {
@@ -90,7 +93,7 @@ class SecondReceiptTest extends TestCase
 			. 'robokassa_2check_send(42, "pending", "processing");'
 			. 'echo json_encode($GLOBALS["robokassa_test_log_entries"] ?? array());';
 		$output = array();
-		exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($script) . ' 2>&1', $output, $status);
+		exec(escapeshellarg(ROBOKASSA_TEST_PHP_BINARY) . ' -r ' . escapeshellarg($script) . ' 2>&1', $output, $status);
 
 		$this->assertSame(0, $status, implode("\n", $output));
 		$this->assertSame('[]', implode("\n", $output));
@@ -131,4 +134,10 @@ class SecondReceiptMarkingSpy extends MarkingManager
 		$this->validations++;
 		return parent::validateOrder($order);
 	}
+}
+
+class SecondReceiptOperationDatabase extends \wpdb
+{
+	public function prepare($sql, ...$args) { return $sql; }
+	public function get_var($sql) { return '1'; }
 }

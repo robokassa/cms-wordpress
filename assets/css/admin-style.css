@@ -1,329 +1,137 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
 .robokassa-admin-wrapper {
-	font-family: 'Inter', sans-serif;
-	background: #f1f5f9;
-	padding: 1rem 0;
+ --rk-accent: #5956ed;
+ --rk-accent-hover: #4542ce;
+ --rk-ink: #333339;
+ --rk-muted: #686875;
+ --rk-border: #e6e6ed;
+ --rk-soft: #f6f6fa;
+ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+ color: var(--rk-ink);
+ padding: 0 0 24px;
+ font-size: 14px;
+ line-height: 1.6;
 }
-
-.robokassa-admin-container {
-	max-width: 1100px;
-	margin: 0 auto;
-	padding: 0 1.5rem;
+.robokassa-admin-wrapper *, .robokassa-admin-wrapper *::before, .robokassa-admin-wrapper *::after { box-sizing: border-box; }
+.robokassa-admin-container { max-width: 1260px; margin: 0 auto; padding: 0 24px; }
+.robokassa-admin-top { padding-top: 16px; padding-bottom: 24px; }
+.robokassa-admin-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 12px 0 24px; }
+.robokassa-brand { display: flex; align-items: center; gap: 16px; }
+.robokassa-wordmark { color: var(--rk-ink); font-size: 29px; font-weight: 750; line-height: 1; letter-spacing: -1.3px; }
+.robokassa-edition { display: inline-flex; align-items: center; gap: 8px; padding-left: 16px; border-left: 1px solid #d9d9e3; color: var(--rk-muted); font-size: 12px; }
+.robokassa-version { background: #e9e8fc; color: #4946bb; padding: 1px 7px; border-radius: 5px; font-size: 11px; font-weight: 600; }
+.robokassa-docs-link { display: inline-flex; align-items: center; gap: 6px; color: var(--rk-muted); text-decoration: none; font-size: 13px; }
+.robokassa-docs-link:hover { color: var(--rk-accent); }
+.robokassa-docs-link .dashicons { font-size: 15px; height: 15px; width: 15px; }
+.robokassa-page-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 24px; }
+.robokassa-admin-header__title { font-size: 24px; font-weight: 650; line-height: 1.35; letter-spacing: -.4px; margin: 0; padding: 0; color: var(--rk-ink); }
+.robokassa-admin-header__subtitle { color: var(--rk-muted); margin: 6px 0 0; font-size: 13px; }
+.robokassa-status-list { display: flex; gap: 8px; flex-wrap: wrap; }
+.robokassa-status { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 6px; font-size: 12px; color: #62626e; background: #e9e9ee; white-space: nowrap; }
+.robokassa-status--enabled { color: #286948; background: #e8f3eb; }
+.robokassa-status--enabled::before { content: ""; width: 6px; height: 6px; background: currentColor; border-radius: 50%; }
+.robokassa-status--test { color: #845e18; background: #fbefd8; }
+.robokassa-admin-nav { display: flex; gap: 4px; border-bottom: 1px solid #ddddE6; margin: 0; padding: 0; list-style: none; }
+.robokassa-admin-nav li { margin: 0; }
+.robokassa-admin-nav__item { display: block; padding: 12px 16px; text-decoration: none; color: var(--rk-muted); border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; font-weight: 500; }
+.robokassa-admin-nav__item:hover { color: var(--rk-accent); background: #ebebf3; border-radius: 7px 7px 0 0; }
+.robokassa-admin-nav__item--active { color: var(--rk-accent); border-bottom-color: var(--rk-accent); }
+.robokassa-admin-nav__text { display: none; }
+.robokassa-settings-layout { display: grid; grid-template-columns: 208px minmax(0, 1fr); align-items: start; gap: 24px; }
+.robokassa-section-nav { display: flex; flex-direction: column; gap: 4px; position: sticky; top: 56px; }
+.robokassa-section-nav a { display: flex; align-items: center; gap: 10px; text-decoration: none; padding: 11px 12px; color: #656572; border-radius: 8px; line-height: 1.4; }
+.robokassa-section-nav a:hover { background: #e9e9f0; color: var(--rk-ink); }
+.robokassa-section-nav a[aria-selected="true"] { background: #e9e8fb; color: #4c49cb; font-weight: 600; }
+.robokassa-section-nav .dashicons { font-size: 18px; width: 18px; height: 18px; }
+.robokassa-settings-panels { min-width: 0; }
+.robokassa-card { background: #fff; border: 1px solid var(--rk-border); border-radius: 12px; padding: 28px; margin: 0 0 20px; box-shadow: 0 1px 2px rgba(30,30,50,.025); }
+.robokassa-card--compact { padding: 24px; }
+.robokassa-card__title { margin: 0 0 6px; padding: 0; font-size: 19px; line-height: 1.4; font-weight: 650; color: var(--rk-ink); }
+.robokassa-card__description { margin: 0 0 20px; color: var(--rk-muted); font-size: 13px; line-height: 1.6; max-width: 660px; }
+.robokassa-panel-heading { border-bottom: 1px solid #efeff4; margin: 0 0 4px; }
+.robokassa-settings-panel[hidden] { display: none; }
+.robokassa-form-table { width: 100%; border: 0; border-collapse: collapse; border-spacing: 0; margin: 0; }
+.robokassa-form-table th, .robokassa-form-table td { padding: 18px 0; vertical-align: top; text-align: left; font-size: 13px; line-height: 1.6; }
+.robokassa-form-table th { width: 36%; padding-right: 24px; font-weight: 500; color: #454551; }
+.robokassa-form-table tr + tr > th, .robokassa-form-table tr + tr > td { border-top: 1px solid #efeff4; }
+.robokassa-form-table th label { font-weight: inherit; }
+.robokassa-admin-wrapper input[type="text"], .robokassa-admin-wrapper input[type="password"], .robokassa-admin-wrapper input[type="url"], .robokassa-admin-wrapper input[type="number"], .robokassa-admin-wrapper textarea, .robokassa-admin-wrapper select {
+ max-width: 100%; width: 100%; min-height: 40px; border: 1px solid #d9d9e3; border-radius: 7px; background-color: #fff; color: var(--rk-ink); padding: 7px 11px; box-shadow: none; font: inherit; font-size: 13px;
 }
-
-.robokassa-admin-header {
-	text-align: center;
-	margin-bottom: 2.5rem;
+.robokassa-admin-wrapper select { padding-right: 30px; }
+.robokassa-admin-wrapper textarea { min-height: 112px; resize: vertical; }
+.robokassa-admin-wrapper input[type="checkbox"], .robokassa-admin-wrapper input[type="radio"] { accent-color: var(--rk-accent); color: var(--rk-accent); }
+.robokassa-admin-wrapper input[type="radio"] + label { margin-right: 16px; }
+.robokassa-admin-wrapper input:disabled { opacity: .65; }
+.robokassa-admin-wrapper textarea[readonly] { background: var(--rk-soft); color: var(--rk-muted); }
+.robokassa-admin-wrapper a:focus { box-shadow: none; }
+.robokassa-admin-wrapper a:focus-visible, .robokassa-admin-wrapper button:focus-visible, .robokassa-admin-wrapper summary:focus-visible { outline: 2px solid var(--rk-accent); outline-offset: 3px; box-shadow: none; }
+.robokassa-admin-wrapper input:focus, .robokassa-admin-wrapper select:focus, .robokassa-admin-wrapper textarea:focus { border-color: var(--rk-accent); box-shadow: 0 0 0 3px rgba(89,86,237,.12); outline: none; }
+.robokassa-text-note, .robokassa-admin-wrapper .description, .robokassa-admin-wrapper .text-description { font-size: 12px; line-height: 1.65; color: var(--rk-muted); }
+.robokassa-admin-wrapper .text-description { display: inline-block; margin-top: 6px; }
+.robokassa-section-title, .robokassa-admin-wrapper .mid_title_rb { font-size: 15px; font-weight: 600; margin: 28px 0 6px; color: var(--rk-ink); }
+.robokassa-details { margin: 20px 0 0; border: 1px solid var(--rk-border); border-radius: 8px; background: #fafafe; }
+.robokassa-details summary { padding: 13px 16px; cursor: pointer; color: #555365; font-weight: 500; font-size: 13px; }
+.robokassa-details[open] summary { border-bottom: 1px solid var(--rk-border); }
+.robokassa-details__body { padding: 0 16px 16px; }
+.robokassa-details__body .robokassa-form-table th { width: 90px; }
+.robokassa-info-list { padding-left: 20px; margin: 16px 0; color: var(--rk-muted); font-size: 13px; }
+.robokassa-info-list li { margin-bottom: 8px; }
+.robokassa-code, .robokassa-admin-wrapper code { color: #57516e; background: #f0eff7; border-radius: 4px; padding: 3px 6px; font-size: 12px; overflow-wrap: anywhere; }
+.robokassa-info-table td:last-child { width: 100px; padding-left: 8px; }
+.robokassa-button-primary, .robokassa-admin-wrapper .button-primary { display: inline-flex; justify-content: center; align-items: center; gap: 6px; padding: 9px 18px; min-height: 40px; border: 1px solid var(--rk-accent); border-radius: 8px; background: var(--rk-accent); color: #fff; font: inherit; font-size: 13px; font-weight: 550; cursor: pointer; box-shadow: none; text-shadow: none; text-decoration: none; line-height: 1.5; }
+.robokassa-button-primary:hover, .robokassa-admin-wrapper .button-primary:hover { background: var(--rk-accent-hover); border-color: var(--rk-accent-hover); color: #fff; }
+.robokassa-admin-wrapper .btn-clipboard { min-height: 30px; padding: 4px 9px; background: #fff; color: #5853ca; border-color: #d9d7ee; font-size: 12px; }
+.robokassa-admin-wrapper .btn-clipboard:hover { background: #eeedfc; }
+.robokassa-save-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; position: sticky; bottom: 16px; z-index: 15; background: #fff; border: 1px solid var(--rk-border); border-radius: 10px; padding: 12px 16px; margin-top: 4px; box-shadow: 0 3px 18px rgba(30,30,60,.06); }
+.robokassa-save-state { font-size: 12px; color: var(--rk-muted); }
+.robokassa-save-state.is-dirty { color: #8b651a; }
+.robokassa-save-bar .submit { margin: 0; padding: 0; }
+.robokassa-admin-wrapper .submit { padding-bottom: 0; }
+.robokassa-secret { position: relative; display: flex; align-items: center; }
+.robokassa-secret input { padding-right: 88px !important; }
+.robokassa-secret button { position: absolute; right: 8px; top: 7px; border: 0; background: transparent; color: #6961c6; padding: 3px 5px; font-size: 11px; cursor: pointer; border-radius: 4px; }
+.robokassa-inline-note, .robokassa-warning { border: 1px solid #e4e0f1; border-radius: 8px; background: #f7f6fc; color: #655e7e; padding: 12px 14px; font-size: 12px; line-height: 1.7; }
+.robokassa-warning p { margin-top: 0; }
+.robokassa-warning p:last-child { margin-bottom: 0; }
+.robokassa-empty-state { padding: 24px; border-radius: 8px; background: var(--rk-soft); margin: 20px 0; }
+.robokassa-empty-state h3 { font-size: 15px; margin: 0 0 8px; }
+.robokassa-empty-state p { color: var(--rk-muted); margin: 0; }
+.robokassa-notice-top { margin: 0 0 20px !important; }
+.robokassa-help-list { margin: 8px 0 0; padding-left: 18px; list-style: disc; }
+.robokassa-help-list li { margin-bottom: 4px; }
+.robokassa-widget-settings > .mid_title_rb { margin-top: 24px; }
+.robokassa-admin-wrapper iframe { max-width: 100%; }
+.robokassa-admin-wrapper .robokassa-frame-wrapper iframe { display: block; width: 100%; border: 0; }
+.robokassa-admin-wrapper [hidden] { display: none !important; }
+@media (max-width: 1100px) {
+ .robokassa-settings-layout { grid-template-columns: 180px minmax(0, 1fr); gap: 18px; }
+ .robokassa-admin-container { padding: 0 16px; }
+ .robokassa-card { padding: 22px; }
+ .robokassa-page-heading { align-items: flex-start; flex-direction: column; gap: 12px; }
 }
-
-.robokassa-admin-header__title {
-	font-size: 2rem;
-	font-weight: 700;
-	color: #0f172a;
-	margin: 0;
+@media (max-width: 960px) {
+ .robokassa-settings-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+ .robokassa-section-nav { flex-direction: row; flex-wrap: wrap; position: static; gap: 4px; }
+ .robokassa-section-nav a { font-size: 12px; padding: 8px 10px; }
+ .robokassa-section-nav .dashicons { display: none; }
+ .robokassa-admin-nav { flex-wrap: wrap; }
+ .robokassa-admin-nav__item { padding: 10px 12px; font-size: 12px; }
 }
-
-.robokassa-admin-header__subtitle {
-	margin-top: 0.5rem;
-	font-size: 1rem;
-	color: #475569;
-}
-
-.robokassa-card {
-	background: #ffffff;
-	border-radius: 1.5rem;
-	box-shadow: 0 20px 40px -20px rgba(15, 23, 42, 0.25);
-	border: 1px solid rgba(148, 163, 184, 0.18);
-	padding: 2.5rem;
-	margin-bottom: 2rem;
-}
-
-.robokassa-card--compact {
-	padding: 2rem;
-}
-
-.robokassa-card__title {
-	margin: 1rem 0 1.25rem 0;
-	font-size: 1.5rem;
-	font-weight: 600;
-	color: #0f172a;
-}
-
-.robokassa-card__description {
-	margin: 0 0 1.75rem 0;
-	font-size: 0.95rem;
-	line-height: 1.65;
-	color: #475569;
-}
-
-.robokassa-admin-nav {
-	display: grid;
-	gap: 1rem;
-	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-}
-
-.robokassa-admin-nav__item {
-	display: flex;
-	flex-direction: column;
-	justify-content: center;
-	padding: 1.5rem;
-	border-radius: 1rem;
-	border: 1px solid rgba(148, 163, 184, 0.25);
-	background: rgba(255, 255, 255, 0.9);
-	color: #0f172a;
-	text-decoration: none;
-	transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-	min-height: 100px; /* подгони под макет */
-}
-
-.robokassa-admin-nav__item:hover {
-	transform: translateY(-3px);
-	box-shadow: 0 20px 30px -20px rgba(37, 99, 235, 0.45);
-	border-color: rgba(37, 99, 235, 0.35);
-	color: #1d4ed8;
-}
-
-.robokassa-admin-nav__item--active {
-	background: linear-gradient(135deg, #2563eb, #1d4ed8);
-	color: #ffffff;
-	box-shadow: 0 25px 35px -20px rgba(37, 99, 235, 0.65);
-	border-color: transparent;
-}
-
-.robokassa-admin-nav__label {
-	display: block;
-	font-weight: 600;
-	font-size: 1.1rem;
-	margin-bottom: 0.5rem;
-}
-
-.robokassa-admin-nav__text {
-	display: block;
-	font-size: 0.9rem;
-	color: inherit;
-	opacity: 0.85;
-}
-
-.robokassa-info-list {
-	list-style: decimal inside;
-	margin: 1.5rem 0;
-	padding: 0;
-	color: #334155;
-}
-
-.robokassa-info-list li {
-	margin-bottom: 0.5rem;
-}
-
-.robokassa-info-table {
-	margin-top: 1.75rem;
-}
-
-.robokassa-info-table code {
-	background: #0f172a;
-	color: #facc15;
-	padding: 0.15rem 0.5rem;
-	border-radius: 0.5rem;
-	border: 1px solid rgba(15, 23, 42, 0.35);
-	font-family: 'Fira Code', monospace;
-}
-
-.robokassa-form-table {
-	width: 100%;
-	margin-top: 1.5rem;
-	border-radius: 1.25rem;
-	overflow: hidden;
-	border: 1px solid rgba(148, 163, 184, 0.25);
-	background: #ffffff;
-	border-collapse: separate;
-	border-spacing: 0;
-}
-
-.robokassa-form-table tr + tr th,
-.robokassa-form-table tr + tr td {
-	border-top: 1px solid rgba(148, 163, 184, 0.25);
-}
-
-.robokassa-form-table th {
-	width: 30%;
-	padding: 1.25rem;
-	background: rgba(241, 245, 249, 0.75);
-	font-weight: 600;
-	font-size: 0.95rem;
-	color: #0f172a;
-	vertical-align: top;
-}
-
-.robokassa-form-table td {
-	padding: 1.25rem;
-	font-size: 0.95rem;
-	color: #1e293b;
-	background: rgba(255, 255, 255, 0.95);
-}
-
-.robokassa-form-table label {
-	margin-right: 1rem;
-	font-weight: 500;
-	color: #1e293b;
-}
-
-.robokassa-form-table input[type="text"],
-.robokassa-form-table input[type="password"],
-.robokassa-form-table select,
-.robokassa-form-table textarea {
-	border-radius: 0.75rem;
-	border: 1px solid rgba(148, 163, 184, 0.45);
-	padding: 0.75rem 1rem;
-	width: 100%;
-	font-size: 0.95rem;
-	transition: border-color 0.2s ease, box-shadow 0.2s ease;
-	background: #ffffff;
-}
-
-.robokassa-form-table textarea {
-	min-height: 140px;
-	resize: vertical;
-}
-
-.robokassa-form-table input[type="text"]:focus,
-.robokassa-form-table input[type="password"]:focus,
-.robokassa-form-table select:focus,
-.robokassa-form-table textarea:focus {
-	outline: none;
-	border-color: #2563eb;
-	box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
-}
-
-.robokassa-button-primary,
-.robokassa-form-table .button-primary {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	background: linear-gradient(135deg, #2563eb, #1d4ed8);
-	border: none;
-	border-radius: 0.75rem;
-	padding: 0.75rem 1.75rem;
-	font-weight: 600;
-	font-size: 0.95rem;
-	color: #ffffff;
-	cursor: pointer;
-	transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.robokassa-button-primary:hover,
-.robokassa-form-table .button-primary:hover {
-	transform: translateY(-1px);
-	box-shadow: 0 18px 24px -18px rgba(37, 99, 235, 0.65);
-}
-
-.robokassa-button-primary:focus,
-.robokassa-form-table .button-primary:focus {
-	outline: none;
-	box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.35);
-}
-
-.robokassa-text-note {
-	margin-top: 0.75rem;
-	font-size: 0.9rem;
-	color: #475569;
-}
-
-.robokassa-section-divider {
-	margin: 2.5rem 0 1.5rem;
-	height: 1px;
-	background: linear-gradient(90deg, rgba(37, 99, 235, 0.2), rgba(148, 163, 184, 0.1));
-}
-
-.robokassa-grid-two-col {
-	display: grid;
-	gap: 1rem;
-	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-}
-
-.robokassa-grid-two-col .robokassa-grid__item {
-	background: rgba(255, 255, 255, 0.75);
-	border-radius: 1rem;
-	padding: 1.5rem;
-	border: 1px solid rgba(148, 163, 184, 0.25);
-}
-
-.robokassa-grid-two-col .robokassa-grid__item h4 {
-	margin: 0 0 0.75rem 0;
-	font-size: 1.1rem;
-	color: #0f172a;
-}
-
-.robokassa-grid-two-col .robokassa-grid__item p {
-	margin: 0;
-	color: #475569;
-	font-size: 0.95rem;
-	line-height: 1.6;
-}
-
-.robokassa-frame-wrapper iframe {
-	width: 100%;
-	border: none;
-	border-radius: 1rem;
-	box-shadow: 0 25px 40px -25px rgba(15, 23, 42, 0.45);
-	border: 1px solid rgba(148, 163, 184, 0.2);
-}
-
-.robokassa-warning {
-	padding: 1rem 1.25rem;
-	border-radius: 0.85rem;
-	background: rgba(251, 191, 36, 0.18);
-	border: 1px solid rgba(217, 119, 6, 0.45);
-	color: #92400e;
-	font-size: 0.95rem;
-}
-
-.robokassa-help-list {
-	margin: 1rem 0 0 0;
-	padding-left: 1rem;
-	color: #1f2937;
-}
-
-.robokassa-help-list li {
-	margin-bottom: 0.35rem;
-}
-
-.robokassa-code {
-	background: rgba(15, 23, 42, 0.9);
-	color: #f8fafc;
-	padding: 0.35rem 0.65rem;
-	border-radius: 0.65rem;
-	font-family: 'Fira Code', monospace;
-}
-
-.robokassa-muted {
-	color: #64748b;
-	font-size: 0.85rem;
-}
-
-@media (max-width: 768px) {
-	.robokassa-card {
-		padding: 2rem;
-	}
-
-	.robokassa-admin-wrapper {
-		padding: 2rem 0;
-	}
-
-	.robokassa-form-table th,
-	.robokassa-form-table td {
-		display: block;
-		width: 100%;
-		padding: 1rem;
-	}
-
-	.robokassa-form-table th {
-		border-bottom: none;
-		background: rgba(241, 245, 249, 0.9);
-	}
-
-	.robokassa-form-table tr + tr td,
-	.robokassa-form-table tr + tr th {
-		border-top: 1px solid rgba(148, 163, 184, 0.2);
-	}
+@media (max-width: 600px) {
+ .robokassa-admin-container { padding: 0 8px; }
+ .robokassa-admin-header { align-items: flex-start; padding-top: 12px; gap: 12px; }
+ .robokassa-brand { flex-direction: column; align-items: flex-start; gap: 10px; }
+ .robokassa-edition { border-left: 0; padding-left: 0; }
+ .robokassa-wordmark { font-size: 26px; }
+ .robokassa-docs-link { font-size: 12px; padding-top: 6px; }
+ .robokassa-admin-header__title { font-size: 22px; }
+ .robokassa-card { padding: 18px 16px; }
+ .robokassa-card__title { font-size: 18px; }
+ .robokassa-form-table, .robokassa-form-table tbody, .robokassa-form-table tr, .robokassa-form-table th, .robokassa-form-table td { display: block; width: 100%; }
+ .robokassa-form-table th { padding: 16px 0 6px; }
+ .robokassa-form-table td { padding: 0 0 16px; }
+ .robokassa-form-table tr + tr > td { border-top: 0; }
+ .robokassa-info-table td:last-child { width: 100%; padding: 0 0 16px; }
+ .robokassa-save-bar { bottom: 8px; padding: 10px 12px; }
+ .robokassa-save-bar input[type="submit"] { padding: 9px 12px; }
 }

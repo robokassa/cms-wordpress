@@ -30,7 +30,7 @@ class TaxManager {
 		'vat105',
 		'vat107',
 		'vat12',
-		'vat16'
+		'vat16',
 	);
 
 	/** @var array */
@@ -47,51 +47,51 @@ class TaxManager {
 			'vat5',
 			'vat7',
 			'vat105',
-			'vat107'
+			'vat107',
 		),
 		'KZ' => array(
 			'none',
 			'vat0',
 			'vat5',
 			'vat12',
-			'vat16'
-		)
+			'vat16',
+		),
 	);
 
 	/** @var array */
 	private $taxLabels = array(
-		'none' => 'Без НДС',
-		'vat0' => 'НДС по ставке 0%',
-		'vat10' => 'НДС чека по ставке 10%',
-		'vat22' => 'НДС чека по ставке 22%',
-		'vat20' => 'НДС чека по ставке 20%',
+		'none'   => 'Без НДС',
+		'vat0'   => 'НДС по ставке 0%',
+		'vat10'  => 'НДС чека по ставке 10%',
+		'vat22'  => 'НДС чека по ставке 22%',
+		'vat20'  => 'НДС чека по ставке 20%',
 		'vat110' => 'НДС чека по расчётной ставке 10/110',
 		'vat120' => 'НДС чека по расчётной ставке 20/120',
 		'vat122' => 'НДС чека по расчётной ставке 22/122',
-		'vat5' => 'НДС по ставке 5%',
-		'vat7' => 'НДС по ставке 7%',
+		'vat5'   => 'НДС по ставке 5%',
+		'vat7'   => 'НДС по ставке 7%',
 		'vat105' => 'НДС чека по расчётной ставке 5/105',
 		'vat107' => 'НДС чека по расчётной ставке 7/107',
-		'vat12' => 'НДС чека по расчётной ставке 12%',
-		'vat16' => 'НДС чека по расчётной ставке 16%'
+		'vat12'  => 'НДС чека по расчётной ставке 12%',
+		'vat16'  => 'НДС чека по расчётной ставке 16%',
 	);
 
 	/** @var array */
 	private $taxRates = array(
-		'none' => 0,
-		'vat0' => 0,
-		'vat5' => 5,
-		'vat7' => 7,
-		'vat10' => 10,
-		'vat12' => 12,
-		'vat16' => 16,
-		'vat22' => 22,
-		'vat20' => 20,
+		'none'   => 0,
+		'vat0'   => 0,
+		'vat5'   => 5,
+		'vat7'   => 7,
+		'vat10'  => 10,
+		'vat12'  => 12,
+		'vat16'  => 16,
+		'vat22'  => 22,
+		'vat20'  => 20,
 		'vat105' => 5 / 105,
 		'vat107' => 7 / 107,
 		'vat110' => 10 / 110,
 		'vat120' => 20 / 120,
-		'vat122' => 22 / 122
+		'vat122' => 22 / 122,
 	);
 
 	/**
@@ -101,12 +101,12 @@ class TaxManager {
 	 *
 	 * @return string
 	 */
-	public function normalizeTaxCode($tax) {
-		if ($tax === 'vat118') {
+	public function normalizeTaxCode( $tax ) {
+		if ( $tax === 'vat118' ) {
 			return 'vat120';
 		}
 
-		if (!in_array($tax, $this->knownTaxes, true)) {
+		if ( ! in_array( $tax, $this->knownTaxes, true ) ) {
 			return 'none';
 		}
 
@@ -120,7 +120,7 @@ class TaxManager {
 	 *
 	 * @return string
 	 */
-	public function prepareTaxValueForDisplay($tax) {
+	public function prepareTaxValueForDisplay( $tax ) {
 		return $tax;
 	}
 
@@ -130,13 +130,13 @@ class TaxManager {
 	 * @return string
 	 */
 	public function getDefaultTax() {
-		$tax = get_option('robokassa_payment_tax');
+		$tax = get_option( 'robokassa_payment_tax' );
 
-		if ($tax === false || $tax === '') {
+		if ( $tax === false || $tax === '' ) {
 			return 'none';
 		}
 
-		return $this->normalizeTaxCodeForCountry((string)$tax, get_option('robokassa_country_code', 'RU'));
+		return $this->normalizeTaxCodeForCountry( (string) $tax, get_option( 'robokassa_country_code', 'RU' ) );
 	}
 
 	/**
@@ -146,14 +146,14 @@ class TaxManager {
 	 *
 	 * @return array
 	 */
-	public function getTaxLabels($country = null) {
-		$country = $country ?: get_option('robokassa_country_code', 'RU');
-		$codes = $this->getTaxCodesForCountry($country);
-		$labels = array();
+	public function getTaxLabels( $country = null ) {
+		$country = $country ?: get_option( 'robokassa_country_code', 'RU' );
+		$codes   = $this->getTaxCodesForCountry( $country );
+		$labels  = array();
 
-		foreach ($codes as $code) {
-			if (isset($this->taxLabels[$code])) {
-				$labels[$code] = $this->taxLabels[$code];
+		foreach ( $codes as $code ) {
+			if ( isset( $this->taxLabels[ $code ] ) ) {
+				$labels[ $code ] = $this->taxLabels[ $code ];
 			}
 		}
 
@@ -167,9 +167,9 @@ class TaxManager {
 	 *
 	 * @return array
 	 */
-	public function getTaxCodesForCountry($country) {
-		if (isset($this->countryTaxes[$country])) {
-			return $this->countryTaxes[$country];
+	public function getTaxCodesForCountry( $country ) {
+		if ( isset( $this->countryTaxes[ $country ] ) ) {
+			return $this->countryTaxes[ $country ];
 		}
 
 		return $this->countryTaxes['RU'];
@@ -183,10 +183,10 @@ class TaxManager {
 	 *
 	 * @return string
 	 */
-	public function normalizeTaxCodeForCountry($tax, $country) {
-		$tax = $this->normalizeTaxCode($tax);
+	public function normalizeTaxCodeForCountry( $tax, $country ) {
+		$tax = $this->normalizeTaxCode( $tax );
 
-		if (!in_array($tax, $this->getTaxCodesForCountry($country), true)) {
+		if ( ! in_array( $tax, $this->getTaxCodesForCountry( $country ), true ) ) {
 			return 'none';
 		}
 
@@ -196,26 +196,26 @@ class TaxManager {
 	/**
 	 * Вычисляет сумму налога для указанного чека.
 	 *
-	 * @param string $tax
+	 * @param string    $tax
 	 * @param float|int $amount
 	 *
 	 * @return float
 	 */
-	public function calculateTaxSum($tax, $amount) {
-		$code = $this->normalizeTaxCode((string)$tax);
+	public function calculateTaxSum( $tax, $amount ) {
+		$code = $this->normalizeTaxCode( (string) $tax );
 
 		$rate = 0.0;
 
-		if (isset($this->taxRates[$code])) {
-			$rate = (float)$this->taxRates[$code];
+		if ( isset( $this->taxRates[ $code ] ) ) {
+			$rate = (float) $this->taxRates[ $code ];
 		}
 
 		$formattedAmount = wc_format_decimal(
 			$amount,
-			(int)get_option('woocommerce_price_num_decimals')
+			(int) get_option( 'woocommerce_price_num_decimals' )
 		);
 
-		return ((float)$formattedAmount / 100) * $rate;
+		return ( (float) $formattedAmount / 100 ) * $rate;
 	}
 
 	/**
@@ -225,27 +225,31 @@ class TaxManager {
 	 *
 	 * @return string
 	 */
-	public function getItemTax($item) {
+	public function getItemTax( $item ) {
+		$snapshot = OrderItemSnapshot::get( $item );
+		if ( $snapshot !== null && isset( $snapshot['tax'] ) ) {
+			return $snapshot['tax'];
+		}
 		$defaultTax = $this->getDefaultTax();
-		$mode = get_option('robokassa_payment_tax_source', 'global');
+		$mode       = get_option( 'robokassa_payment_tax_source', 'global' );
 
-		if ($mode !== 'product' || !$item instanceof WC_Order_Item_Product) {
+		if ( $mode !== 'product' || ! $item instanceof WC_Order_Item_Product ) {
 			return $defaultTax;
 		}
 
 		$product = $item->get_product();
 
-		if (!$product instanceof WC_Product) {
+		if ( ! $product instanceof WC_Product ) {
 			return $defaultTax;
 		}
 
-		$tax = $product->get_meta($this->metaKey, true);
+		$tax = $product->get_meta( $this->metaKey, true );
 
-		if ($tax === '' || $tax === null) {
+		if ( $tax === '' || $tax === null ) {
 			return $defaultTax;
 		}
 
-		return $this->normalizeTaxCodeForCountry((string)$tax, get_option('robokassa_country_code', 'RU'));
+		return $this->normalizeTaxCodeForCountry( (string) $tax, get_option( 'robokassa_country_code', 'RU' ) );
 	}
 
 	/**
@@ -254,33 +258,35 @@ class TaxManager {
 	 * @return void
 	 */
 	public function renderProductTaxField() {
-		if (!function_exists('woocommerce_wp_select')) {
+		if ( ! function_exists( 'woocommerce_wp_select' ) ) {
 			return;
 		}
 
 		global $post;
 
-		if (!$post instanceof WP_Post) {
+		if ( ! $post instanceof WP_Post ) {
 			return;
 		}
 
-		$value = get_post_meta($post->ID, $this->metaKey, true);
-		$value = $this->prepareTaxValueForDisplay((string)$value);
+		$value = get_post_meta( $post->ID, $this->metaKey, true );
+		$value = $this->prepareTaxValueForDisplay( (string) $value );
 
-		$options = array('' => 'Использовать настройку по умолчанию');
+		$options = array( '' => 'Использовать настройку по умолчанию' );
 
-		foreach ($this->getTaxLabels(get_option('robokassa_country_code', 'RU')) as $code => $label) {
-			$options[$code] = $label;
+		foreach ( $this->getTaxLabels( get_option( 'robokassa_country_code', 'RU' ) ) as $code => $label ) {
+			$options[ $code ] = $label;
 		}
 
-		woocommerce_wp_select(array(
-			'id' => $this->metaKey,
-			'label' => 'Robokassa: налоговая ставка',
-			'options' => $options,
-			'value' => $value,
-			'desc_tip' => true,
-			'description' => 'Выберите налоговую ставку для передачи в Робокассу. Если значение не указано, будет использована ставка из общих настроек плагина.'
-		));
+		woocommerce_wp_select(
+			array(
+				'id'          => $this->metaKey,
+				'label'       => 'Robokassa: налоговая ставка',
+				'options'     => $options,
+				'value'       => $value,
+				'desc_tip'    => true,
+				'description' => 'Выберите налоговую ставку для передачи в Робокассу. Если значение не указано, будет использована ставка из общих настроек плагина.',
+			)
+		);
 	}
 
 	/**
@@ -290,27 +296,28 @@ class TaxManager {
 	 *
 	 * @return void
 	 */
-	public function saveProductTaxField($product) {
-		if (!$product instanceof WC_Product) {
+	// phpcs:disable WordPress.Security.NonceVerification.Missing -- nonce и право редактирования товара проверяются WooCommerce перед вызовом product-save hook
+	public function saveProductTaxField( $product ) {
+		if ( ! $product instanceof WC_Product ) {
 			return;
 		}
 
-		if (!isset($_POST[$this->metaKey])) {
+		if ( ! isset( $_POST[ $this->metaKey ] ) || ! is_string( $_POST[ $this->metaKey ] ) ) {
 			return;
 		}
 
-		$rawValue = wp_unslash($_POST[$this->metaKey]);
-		$value = sanitize_text_field($rawValue);
+		$rawValue = sanitize_text_field( wp_unslash( $_POST[ $this->metaKey ] ) );
+		$value    = $rawValue;
 
-		if ($value === '') {
-			$product->delete_meta_data($this->metaKey);
+		if ( $value === '' ) {
+			$product->delete_meta_data( $this->metaKey );
 			return;
 		}
 
-		$value = $this->normalizeTaxCodeForCountry($value, get_option('robokassa_country_code', 'RU'));
+		$value = $this->normalizeTaxCodeForCountry( $value, get_option( 'robokassa_country_code', 'RU' ) );
 
-		if ($value === 'none' && sanitize_text_field($rawValue) !== 'none') {
-			$product->delete_meta_data($this->metaKey);
+		if ( $value === 'none' && $rawValue !== 'none' ) {
+			$product->delete_meta_data( $this->metaKey );
 			return;
 		}
 
@@ -319,4 +326,5 @@ class TaxManager {
 			$value
 		);
 	}
+	// phpcs:enable WordPress.Security.NonceVerification.Missing
 }

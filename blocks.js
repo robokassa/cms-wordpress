@@ -1,236 +1,153 @@
-const paymentMethods = [
-    {
-        name: 'robokassa',
-        fallback: window.wp.i18n.__('Оплата через Robokassa', 'robokassa'),
-    },
-    {
-        name: 'robokassa_credit',
-        fallback: window.wp.i18n.__('Рассрочка или кредит', 'robokassa'),
-    },
-    {
-        name: 'robokassa_podeli',
-        fallback: window.wp.i18n.__('Robokassa Х Подели', 'robokassa'),
-    },
-    {
-        name: 'robokassa_mokka',
-        fallback: window.wp.i18n.__('Robokassa Х Mokka', 'robokassa'),
-    },
-    {
-        name: 'robokassa_split',
-        fallback: window.wp.i18n.__('Robokassa X Яндекс Сплит', 'robokassa'),
-    },
-    {
-        name: 'robokassa_sbp',
-        fallback: window.wp.i18n.__('Оплата через QR-код СБП', 'robokassa'),
-    },
-];
+(function () {
+    'use strict';
 
-paymentMethods.forEach((config) => {
-    const settings = window.wc.wcSettings.getSetting(`${config.name}_data`, null);
-    if (!settings) {
-        return;
-    }
+    const methods = window.robokassaPaymentMethods || [];
+    const configs = methods.map((method) => ({
+        method,
+        settings: window.wc.wcSettings.getSetting(`${method.gateway_id}_data`, null),
+    })).filter((entry) => entry.settings);
 
-    const label = window.wp.htmlEntities.decodeEntities(
-        settings.title || config.fallback
-    );
-
-    const Content = () => {
-        const description = window.wp.htmlEntities.decodeEntities(settings.description || '');
-
-        if (!description) {
-            return null;
-        }
-
-        if (window.wp.element.RawHTML) {
-            return Object(window.wp.element.createElement)(
-                window.wp.element.RawHTML,
+    configs.forEach(({ method, settings }) => {
+        const label = window.wp.htmlEntities.decodeEntities(settings.title || method.title);
+        const Content = () => {
+            const agreement = window.wp.data.useSelect((select) => {
+                if (method.gateway_id !== 'robokassa') {
+                    return '';
+                }
+                const store = select('wc/store/cart');
+                const cart = store && typeof store.getCartData === 'function' ? store.getCartData() : null;
+                const text = cart && cart.extensions && cart.extensions.robokassa
+                    ? cart.extensions.robokassa.subscription_agreement : '';
+                return typeof text === 'string' ? text : '';
+            }, [method.gateway_id]);
+            return window.wp.element.createElement(
+                window.wp.element.Fragment,
                 null,
-                description
+                window.wp.element.createElement(window.wp.element.RawHTML, null, settings.description || ''),
+                agreement ? window.wp.element.createElement(
+                    window.wp.element.RawHTML,
+                    { className: 'robokassa-subscription-agreement' },
+                    agreement
+                ) : null
             );
-        }
-
-        return Object(window.wp.element.createElement)('div', {
-            dangerouslySetInnerHTML: { __html: description },
+        };
+        window.wc.wcBlocksRegistry.registerPaymentMethod({
+            name: method.gateway_id,
+            label,
+            content: window.wp.element.createElement(Content, null),
+            edit: window.wp.element.createElement(Content, null),
+            canMakePayment: ({ cart, cartTotals, paymentRequirements = [] } = {}) => {
+                if (paymentRequirements.some((feature) => !(settings.supports || []).includes(feature))) {
+                    return false;
+                }
+                if (!cartTotals || cartTotals.total_price === undefined || cartTotals.total_price === null || cartTotals.total_price === '') {
+                    return true;
+                }
+                const minorUnit = Number(cartTotals.currency_minor_unit || 0);
+                if (!Number.isInteger(minorUnit) || minorUnit < 0) {
+                    return false;
+                }
+                const multiplier = 10 ** minorUnit;
+                let total = Number(cartTotals.total_price);
+                const pricing = cart && cart.extensions && cart.extensions.robokassa;
+                if (pricing) {
+                    total += Math.round(Number(pricing.markup_amount) * multiplier)
+                        - Math.round(Number(pricing.markup_applied) * multiplier);
+                }
+                const amount = total / multiplier;
+                const limits = settings.limits || {};
+                if (amount === 0) {
+                    return true;
+                }
+                return Number.isFinite(amount)
+                    && amount > 0
+                    && (limits.min === null || limits.min === undefined || amount >= limits.min)
+                    && (limits.max === null || limits.max === undefined || limits.max <= 0 || amount <= limits.max);
+            },
+            ariaLabel: label,
+            supports: { features: settings.supports || [] },
         });
-    };
-
-    window.wc.wcBlocksRegistry.registerPaymentMethod({
-        name: config.name,
-        label,
-        content: Object(window.wp.element.createElement)(Content, null),
-        edit: Object(window.wp.element.createElement)(Content, null),
-        canMakePayment: () => true,
-        ariaLabel: label,
-        supports: {
-            features: settings.supports || [],
-        },
     });
-});
 
-const ROBOKASSA_QUERY_MAPPING = {
-    podeli: 'robokassa_podeli',
-    otp: 'robokassa_credit',
-    mokka: 'robokassa_mokka',
-    yandexpaysplit: 'robokassa_split',
-    sbp: 'robokassa_sbp',
-};
-
-function robokassaNormalizeGateway(label) {
-    if (!label) {
-        return '';
-    }
-
-    const normalized = String(label).toLowerCase();
-
-    if (Object.prototype.hasOwnProperty.call(ROBOKASSA_QUERY_MAPPING, normalized)) {
-        return ROBOKASSA_QUERY_MAPPING[normalized];
-    }
-
-    return normalized.indexOf('robokassa') === 0 ? normalized : '';
-}
-
-function robokassaGetGatewayFromSearch(searchParams) {
-    const fromParam = robokassaNormalizeGateway(searchParams.get('payment_method'));
-
-    if (fromParam) {
-        return fromParam;
-    }
-
-    return searchParams.get('source') === 'robokassa_widget' ? 'robokassa' : '';
-}
-
-function robokassaGetCheckoutDispatcher() {
-    if (!window.wp || !window.wp.data || typeof window.wp.data.dispatch !== 'function') {
-        return null;
-    }
-
-    return window.wp.data.dispatch('wc/store/checkout') || null;
-}
-
-function robokassaInvokeCheckoutSelection(dispatcher, gatewayId) {
-    const actions = [
-        'setSelectedPaymentMethod',
-        '__experimentalSetSelectedPaymentMethod',
-        'selectPaymentMethod',
-        'setPaymentMethod',
-    ];
-
-    for (let index = 0; index < actions.length; index += 1) {
-        const action = actions[index];
-
-        if (typeof dispatcher[action] === 'function') {
-            dispatcher[action](gatewayId);
-            return true;
+    function init() {
+        if (window.wp.data && typeof window.wp.data.select === 'function' && window.wp.data.select('core/editor')) {
+            return;
         }
-    }
-
-    return false;
-}
-
-function robokassaIsSelectionConfirmed(gatewayId) {
-    if (!window.wp || !window.wp.data || typeof window.wp.data.select !== 'function') {
-        return true;
-    }
-
-    const selector = window.wp.data.select('wc/store/checkout');
-
-    if (!selector || typeof selector.getSelectedPaymentMethod !== 'function') {
-        return true;
-    }
-
-    const selected = selector.getSelectedPaymentMethod();
-
-    if (!selected) {
-        return false;
-    }
-
-    if (typeof selected === 'string') {
-        return selected === gatewayId;
-    }
-
-    return Boolean(selected.name === gatewayId);
-}
-
-function robokassaSelectGateway(gatewayId) {
-    const dispatcher = robokassaGetCheckoutDispatcher();
-
-    if (!dispatcher) {
-        return false;
-    }
-
-    if (!robokassaInvokeCheckoutSelection(dispatcher, gatewayId)) {
-        return false;
-    }
-
-    return robokassaIsSelectionConfirmed(gatewayId);
-}
-
-function robokassaEnsureGatewaySelection(gatewayId, attempt) {
-    if (!gatewayId) {
-        return;
-    }
-
-    if (robokassaSelectGateway(gatewayId)) {
-        return;
-    }
-
-    if (attempt >= 10) {
-        return;
-    }
-
-    window.setTimeout(function retrySelection() {
-        robokassaEnsureGatewaySelection(gatewayId, attempt + 1);
-    }, 200);
-}
-
-function robokassaInitGatewaySelection() {
-    const params = new window.URLSearchParams(window.location.search);
-    const gatewayId = robokassaGetGatewayFromSearch(params);
-
-    robokassaEnsureGatewaySelection(gatewayId, 0);
-}
-
-// === Robokassa Debug & Fallback Auto-Selection ===
-window.addEventListener('DOMContentLoaded', () => {
-    const urlParams = new URLSearchParams(window.location.search);
-    const methodParam = urlParams.get('payment_method');
-
-    if (!methodParam) return;
-
-    const mapping = {
-        podeli: 'robokassa_podeli',
-        otp: 'robokassa_credit',
-        mokka: 'robokassa_mokka',
-        yandexpaysplit: 'robokassa_split',
-        sbp: 'robokassa_sbp',
-    };
-
-    const methodKey = mapping[methodParam.toLowerCase()];
-
-    if (!methodKey) {
-        return;
-    }
-
-    const interval = setInterval(() => {
-        const paymentInputs = document.querySelectorAll('input[name="radio-control-wc-payment-method-options"]');
-
-        for (const input of paymentInputs) {
-            if (input.value === methodKey) {
-                input.click();
-                clearInterval(interval);
-                return;
+        const params = new URLSearchParams(window.location.search);
+        const requested = String(params.get('payment_method') || '').toLowerCase();
+        const target = methods.find((method) => method.gateway_id === requested
+            || String(method.alias || '').toLowerCase() === requested);
+        const gateway = target ? target.gateway_id : (params.get('source') === 'robokassa_widget' ? 'robokassa' : '');
+        if (gateway) {
+            const choose = () => {
+                const input = document.querySelector(`input[name="radio-control-wc-payment-method-options"][value="${gateway}"]`);
+                if (!input || input.disabled) {
+                    return false;
+                }
+                if (!input.checked) {
+                    input.click();
+                }
+                return input.checked;
+            };
+            if (!choose()) {
+                const observer = new MutationObserver(() => {
+                    if (choose()) {
+                        observer.disconnect();
+                    }
+                });
+                observer.observe(document.body, { childList: true, subtree: true });
+                window.setTimeout(() => observer.disconnect(), 5000);
             }
         }
-    }, 300);
+        if (!configs.some(({ settings }) => Number(settings.markup) > 0)
+            || !window.wp.data || typeof window.wp.data.select !== 'function' || typeof window.wp.data.subscribe !== 'function') {
+            return;
+        }
+        let previous = '';
+        let failed = '';
+        let pending = false;
+        const selectedMethod = () => {
+            const store = window.wp.data.select('wc/store/payment');
+            return store && typeof store.getActivePaymentMethod === 'function'
+                ? store.getActivePaymentMethod() : '';
+        };
+        const update = () => {
+            const api = window.wc.blocksCheckout;
+            if (!api || typeof api.extensionCartUpdate !== 'function' || pending) {
+                return;
+            }
+            const selected = selectedMethod();
+            if (!selected || selected === previous || selected === failed) {
+                return;
+            }
+            pending = true;
+            Promise.resolve().then(() => api.extensionCartUpdate({ namespace: 'robokassa', data: { payment_method: selected } }))
+                .then(() => {
+                    previous = selected;
+                    failed = '';
+                })
+                .catch((error) => {
+                    previous = '';
+                    failed = selected;
+                    const data = window.wc.wcBlocksData;
+                    if (data && typeof data.processErrorResponse === 'function') {
+                        data.processErrorResponse(error);
+                    }
+                })
+                .finally(() => {
+                    pending = false;
+                    if (selectedMethod() !== selected) {
+                        update();
+                    }
+                });
+        };
+        window.wp.data.subscribe(update);
+        update();
+    }
 
-    setTimeout(() => {
-        clearInterval(interval);
-    }, 5000);
-});
-
-if (window.wp && typeof window.wp.domReady === 'function') {
-    window.wp.domReady(robokassaInitGatewaySelection);
-} else {
-    document.addEventListener('DOMContentLoaded', robokassaInitGatewaySelection);
-}
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+}());

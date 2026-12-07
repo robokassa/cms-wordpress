@@ -11,7 +11,7 @@ class PaymentMethodsTest extends TestCase {
 		$this->assertSame(array('robokassa'), \robokassa_get_gateway_ids());
 	}
 
-	public function testDoesNotRegisterUnavailableOptionalMethods(): void {
+	public function testDoesNotExposeUnavailableOptionalMethods(): void {
 		$this->setOptions($this->allOptionalMethods('yes'));
 
 		$ids = \robokassa_get_gateway_ids();
@@ -29,11 +29,11 @@ class PaymentMethodsTest extends TestCase {
 		$this->assertSame(array('robokassa'), \robokassa_get_gateway_ids());
 	}
 
-	public function testAddsActiveGatewayClassesToExistingList(): void {
+	public function testRegistersKnownGatewayClassesEvenWhenUnavailableForCheckout(): void {
 		$this->setOptions($this->allOptionalMethods('no'));
 
 		$this->assertSame(
-			array('existing_gateway', 'payment_robokassa_pay_method_request_main'),
+			array_merge(array('existing_gateway'), array_column((new \Robokassa\Payment\PaymentMethodRegistry())->all(), 'class')),
 			\robokassa_payment_add_WC_WP_robokassa_class(array('existing_gateway'))
 		);
 	}

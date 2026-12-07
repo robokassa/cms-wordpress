@@ -2,7 +2,7 @@
 
 use Robokassa\Payment\Util;
 
-if (!\current_user_can('activate_plugins')) {
+if ( ! \current_user_can( 'manage_options' ) ) {
 	echo '<br /><br />
 				<div class="error notice">
 	                <p>У Вас не хватает прав на настройку компонента</p>
@@ -10,11 +10,6 @@ if (!\current_user_can('activate_plugins')) {
 			';
 	return;
 }
-
-\wp_enqueue_style(
-	'robokassa_payment_admin_style_menu',
-	\plugin_dir_url(__FILE__) . 'assets/css/admin-style.css'
-);
 
 ?>
 
@@ -31,20 +26,27 @@ if (!\current_user_can('activate_plugins')) {
 </div>
 
 <script>
-	const robokassaRegistrationData = {
-		rk_reg: true,
-		site_url: '<?php echo Util::siteUrl(); ?>',
-		result_url: '<?php echo Util::siteUrl('/?robokassa=result'); ?>',
-		success_url: '<?php echo Util::siteUrl('/?robokassa=success'); ?>',
-		fail_url: '<?php echo Util::siteUrl('/?robokassa=fail'); ?>',
-		callback_url: '<?php echo Util::siteUrl('/?robokassa=registration'); ?>'
-	};
+	const robokassaRegistrationData =
+	<?php
+	echo wp_json_encode(
+		array(
+			'rk_reg'       => true,
+			'site_url'     => Util::siteUrl(),
+			'result_url'   => Util::siteUrl( '/?robokassa=result' ),
+			'success_url'  => Util::siteUrl( '/?robokassa=success' ),
+			'fail_url'     => Util::siteUrl( '/?robokassa=fail' ),
+			'callback_url' => Util::siteUrl( '/?robokassa=registration' ),
+		),
+		JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+	);
+	?>
+	;
 
 	function robokassaRegistrationInit() {
 		const frame = document.getElementById('robokassa-registration-frame');
 		if (!frame) {
 			return;
 		}
-		frame.contentWindow.postMessage(robokassaRegistrationData, '*');
+		frame.contentWindow.postMessage(robokassaRegistrationData, 'https://reg2.robokassa.ru');
 	}
 </script>

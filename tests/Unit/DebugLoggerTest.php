@@ -25,7 +25,7 @@ class DebugLoggerTest extends TestCase
 			. 'robokassa_payment_DEBUG("second_receipt_prepared", array("order_id" => 42, "item_count" => 2));'
 			. 'echo count($GLOBALS["robokassa_test_log_entries"] ?? array());';
 		$output = array();
-		exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($script) . ' 2>&1', $output, $status);
+		exec(escapeshellarg(ROBOKASSA_TEST_PHP_BINARY) . ' -r ' . escapeshellarg($script) . ' 2>&1', $output, $status);
 
 		$this->assertSame(0, $status, implode("\n", $output));
 		$this->assertSame($expected ? '1' : '0', implode("\n", $output));
@@ -101,7 +101,7 @@ class DebugLoggerTest extends TestCase
 		$script = 'require ' . var_export(dirname(__DIR__, 2) . '/classes/Robokassa/Payment/DebugLogger.php', true) . ';'
 			. '(new Robokassa\\Payment\\DebugLogger())->log("second_receipt_prepared"); echo "ok";';
 		$output = array();
-		exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($script) . ' 2>&1', $output, $status);
+		exec(escapeshellarg(ROBOKASSA_TEST_PHP_BINARY) . ' -r ' . escapeshellarg($script) . ' 2>&1', $output, $status);
 
 		$this->assertSame(0, $status, implode("\n", $output));
 		$this->assertSame('ok', implode("\n", $output));
@@ -116,7 +116,7 @@ class DebugLoggerTest extends TestCase
 		$path = $directory . '/data/robokassa_DEBUG.txt';
 		try {
 			copy($root . '/wp_robokassa.php', $directory . '/wp_robokassa.php');
-			foreach (array('payment-widget.php', 'StatusReporter.php', 'classes') as $entry) {
+			foreach (array('payment-widget.php', 'StatusReporter.php', 'classes', 'includes') as $entry) {
 				symlink($root . '/' . $entry, $directory . '/' . $entry);
 			}
 			file_put_contents($path, 'private@example.test +79990000000 private product');
@@ -124,13 +124,13 @@ class DebugLoggerTest extends TestCase
 				. 'require ' . var_export(dirname(__DIR__) . '/Support/WordPressWooCommerceStubs.php', true) . ';'
 				. 'chdir(' . var_export($directory, true) . '); require "wp_robokassa.php"; echo "loaded";';
 			$output = array();
-			exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($script) . ' 2>&1', $output, $status);
+			exec(escapeshellarg(ROBOKASSA_TEST_PHP_BINARY) . ' -r ' . escapeshellarg($script) . ' 2>&1', $output, $status);
 
 			$this->assertSame(0, $status, implode("\n", $output));
 			$this->assertSame('loaded', implode("\n", $output));
 			$this->assertFileDoesNotExist($path);
 		} finally {
-			foreach (array('payment-widget.php', 'StatusReporter.php', 'classes', 'wp_robokassa.php', 'data/robokassa_DEBUG.txt') as $entry) {
+			foreach (array('payment-widget.php', 'StatusReporter.php', 'classes', 'includes', 'wp_robokassa.php', 'data/robokassa_DEBUG.txt') as $entry) {
 				if (file_exists($directory . '/' . $entry) || is_link($directory . '/' . $entry)) {
 					unlink($directory . '/' . $entry);
 				}

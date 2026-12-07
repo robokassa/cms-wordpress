@@ -1,0 +1,24 @@
+{
+  "core": "https://wordpress.org/wordpress-6.9.zip",
+  "phpVersion": "8.4",
+  "plugins": [
+    "https://downloads.wordpress.org/plugin/woocommerce.10.8.0.zip"
+  ],
+  "mappings": {
+    "wp-content/plugins/robokassa": ".",
+    "wp-content/mu-plugins": "./tests/WooCommerce/mu-plugins"
+  },
+  "port": 8888,
+  "testsPort": 8889,
+  "config": {
+    "WP_DEBUG": true,
+    "WP_DEBUG_LOG": true,
+    "WP_DEBUG_DISPLAY": false,
+    "SCRIPT_DEBUG": true,
+    "DISABLE_WP_CRON": true,
+    "WP_ENVIRONMENT_TYPE": "local",
+    "ROBOKASSA_TEST_ENVIRONMENT": true,
+    "WP_MEMORY_LIMIT": "512M",
+    "WP_MAX_MEMORY_LIMIT": "512M"
+  }
+}

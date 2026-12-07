@@ -5,10 +5,18 @@ namespace Robokassa\Tests\Unit;
 use Robokassa\Tests\Support\TestCase;
 
 class GatewayTest extends TestCase {
+	protected function setUp(): void
+	{
+		parent::setUp();
+		$GLOBALS['wpdb'] = new GatewayOperationDatabase();
+		$this->setOptions(array('robokassa_payment_wc_robokassa_enabled' => 'yes', 'robokassa_payment_MerchantLogin' => 'merchant', 'robokassa_payment_shoppass1' => 'pass1', 'robokassa_payment_shoppass2' => 'pass2'));
+	}
+
 	public function testMainGatewaySupportsProductsAndSubscriptions(): void {
 		$gateway = new \payment_robokassa_pay_method_request_main();
 
 		$this->assertSame('robokassa', $gateway->id);
+		$this->assertSame('Robokassa - Основная оплата', $gateway->method_title);
 		$this->assertContains('products', $gateway->supports);
 		$this->assertContains('subscriptions', $gateway->supports);
 		$this->assertContains('subscription_reactivation', $gateway->supports);
@@ -39,6 +47,36 @@ class GatewayTest extends TestCase {
 		$gateway->enabled = 'no';
 
 		$this->assertFalse($gateway->is_available());
+	}
+
+	public function testReadsWooCommerceEnabledSetting(): void
+	{
+		$this->setOptions(array('woocommerce_robokassa_settings' => array('enabled' => 'no')));
+		$gateway = new \payment_robokassa_pay_method_request_main();
+		$this->assertSame('no', $gateway->enabled);
+		$this->assertFalse($gateway->is_available());
+	}
+
+	public function testGlobalDisableHidesGatewayAndRejectsPayment(): void
+	{
+		$this->setOptions(array('robokassa_payment_wc_robokassa_enabled' => 'no'));
+		$GLOBALS['robokassa_test_orders'][55] = array('id' => 55, 'total' => 100);
+		$gateway = new \payment_robokassa_pay_method_request_main();
+		$this->assertFalse($gateway->is_available());
+		$this->assertSame(array('result' => 'failure'), $gateway->process_payment(55));
+		$this->assertSame(array(), $GLOBALS['robokassa_test_http_requests']);
+	}
+
+	public function testMissingOrderIsRejectedWithoutFatalError(): void
+	{
+		$this->assertSame(array('result' => 'failure'), (new \payment_robokassa_pay_method_request_main())->process_payment(999));
+	}
+
+	public function testUnavailablePartnerGatewayCannotBeUsedThroughDirectPaymentCall(): void
+	{
+		$GLOBALS['robokassa_test_orders'][55] = array('id' => 55, 'total' => 100);
+		$this->setOptions(array('robokassa_payment_method_sbp_enabled' => 'no'));
+		$this->assertSame(array('result' => 'failure'), (new \payment_robokassa_pay_method_request_sbp())->process_payment(55));
 	}
 
 	public function testUnavailableAliasDisablesOptionalGateway(): void {
@@ -152,7 +190,7 @@ class GatewayTest extends TestCase {
 			$this->assertStringContainsString(rawurlencode($requestId), $url);
 			return array(
 				'response' => array('code' => 200),
-				'body' => json_encode(array('requestId' => $requestId, 'amount' => 25, 'label' => 'finished')),
+				'body' => json_encode(array('requestId' => $requestId, 'amount' => 100, 'label' => 'finished')),
 			);
 		};
 
@@ -274,4 +312,10 @@ class GatewayTest extends TestCase {
 		$this->assertSame('robokassa_refund_submission_uncertain', $second->get_error_code());
 		$this->assertCount(1, $GLOBALS['robokassa_test_http_requests']);
 	}
+}
+
+class GatewayOperationDatabase extends \wpdb
+{
+	public function prepare($sql, ...$args) { return $sql; }
+	public function get_var($sql) { return '1'; }
 }

@@ -1,0 +1,69 @@
+name: Plugin checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['7.4', '8.1', '8.4']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, xml, dom, curl, openssl, pdo_mysql, pdo_sqlite
+          coverage: phpdbg
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: composer validate --no-check-publish
+      - run: composer lint
+      - run: composer lint:compat
+      - run: composer lint:wpcs
+      - run: composer test
+      - if: matrix.php == '8.4'
+        run: composer test:coverage -- --coverage-clover test-results/coverage.xml --coverage-html test-results/coverage
+      - if: matrix.php == '8.4'
+        run: composer test:coverage:check
+      - if: always() && matrix.php == '8.4'
+        uses: actions/upload-artifact@v4
+        with:
+          name: php-coverage
+          path: test-results/
+
+  woocommerce:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run test:js
+      - run: npm run env:start
+      - run: npm run test:wc
+      - run: npm run test:e2e:install -- --with-deps
+      - run: npm run test:e2e
+      - run: npm run test:subscriptions
+      - run: npm run build:release
+      - run: npm run test:release
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-evidence
+          path: |
+            test-results/
+            playwright-report/
+            artifacts/
+      - if: always()
+        run: npm run env:stop

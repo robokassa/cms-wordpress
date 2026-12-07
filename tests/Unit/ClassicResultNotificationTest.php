@@ -20,7 +20,7 @@ class ClassicResultNotificationTest extends TestCase
 		$this->database = new ResultLockDatabase();
 		$this->cart = new ResultCart();
 		$GLOBALS['robokassa_test_wc']->cart = $this->cart;
-		$GLOBALS['robokassa_test_orders'][42] = array('id' => 42, 'status' => 'pending', 'billing_phone' => '79001234567');
+		$GLOBALS['robokassa_test_orders'][42] = array('id' => 42, 'total' => 100, 'status' => 'pending', 'billing_phone' => '79001234567', 'payment_method' => 'robokassa');
 	}
 
 	private function request(string $invoiceId = '42'): array
@@ -28,6 +28,75 @@ class ClassicResultNotificationTest extends TestCase
 		$request = array('OutSum' => '100.00', 'InvId' => $invoiceId);
 		$request['SignatureValue'] = \robokassa_payment_build_callback_signature($request, 'password2');
 		return $request;
+	}
+
+	public function testKnownPaymentContextRejectsSignedDifferentAmountBeforePayment(): void
+	{
+		$GLOBALS['robokassa_test_orders'][42]['total'] = 100;
+		$order = \wc_get_order(42);
+		$this->assertIsArray((new \Robokassa\Payment\PaymentContext())->prepare($order, 'robokassa'));
+		$request = array('OutSum' => '1000.00', 'InvId' => '42');
+		$request['SignatureValue'] = \robokassa_payment_build_callback_signature($request, 'password2');
+		$before = $GLOBALS['robokassa_test_orders'][42];
+		$result = (new ClassicResultNotification($this->database))->process($request, 'wc-processing');
+		$this->assertSame(409, $result->get_error_data());
+		$after = $GLOBALS['robokassa_test_orders'][42];
+		$this->assertCount(1, $after['notes']);
+		$this->assertStringContainsString('Сохранённая сумма платежа: 100.00 RUB', $after['notes'][0]);
+		unset($after['notes'], $after['note_meta']);
+		$this->assertSame($before, $after);
+	}
+
+	public function testProcessedNotificationAcknowledgesDuplicateAfterOrderWasEdited(): void
+	{
+		$GLOBALS['robokassa_test_orders'][42]['total'] = 100;
+		$this->assertIsArray((new \Robokassa\Payment\PaymentContext())->prepare(\wc_get_order(42), 'robokassa'));
+		$handler = new ClassicResultNotification($this->database);
+		$this->assertSame('OK42', $handler->process($this->request(), 'wc-processing'));
+		$GLOBALS['robokassa_test_orders'][42]['total'] = 1000;
+		$this->assertSame('OK42', $handler->process($this->request(), 'wc-processing'));
+		$this->assertSame(1, $GLOBALS['robokassa_test_orders'][42]['payment_complete_calls']);
+	}
+
+	public function testLegacyPendingOrderRejectsSignedWrongAmount(): void
+	{
+		$GLOBALS['robokassa_test_orders'][42]['total'] = 1000;
+		$result = (new ClassicResultNotification($this->database))->process($this->request(), 'wc-processing');
+		$this->assertSame(409, $result->get_error_data());
+		$this->assertSame('pending', \wc_get_order(42)->get_status());
+	}
+
+	public function testKnownLivePaymentUsesSavedModeAfterSettingsSwitchToTest(): void
+	{
+		$GLOBALS['robokassa_test_orders'][42]['total'] = 100;
+		$this->assertIsArray((new \Robokassa\Payment\PaymentContext())->prepare(\wc_get_order(42), 'robokassa'));
+		$request = $this->request();
+		$this->setOptions(array('robokassa_payment_test_onoff' => 'true', 'robokassa_payment_testshoppass2' => 'different-test-password'));
+		$this->assertSame('OK42', (new ClassicResultNotification($this->database))->process($request, 'wc-processing'));
+	}
+
+	public function testFreshContextIsVerifiedAgainBeforeProcessedAcknowledgement(): void
+	{
+		$context = (new \Robokassa\Payment\PaymentContext())->prepare(\wc_get_order(42), 'robokassa');
+		$this->assertIsArray($context);
+		$request = $this->request();
+		$this->setOptions(array('robokassa_payment_testshoppass2' => 'different-test-password'));
+		$this->database->onLock = function () use ($context) {
+			$context['test_mode'] = true;
+			$GLOBALS['robokassa_test_orders'][42]['meta'][\Robokassa\Payment\PaymentContext::META_KEY] = $context;
+			$GLOBALS['robokassa_test_orders'][42]['meta'][ClassicResultNotification::PROCESSED_META_KEY] = 'yes';
+		};
+		$result = (new ClassicResultNotification($this->database))->process($request, 'wc-processing');
+		$this->assertSame('robokassa_result_bad_signature', $result->get_error_code());
+		$this->assertSame('pending', \wc_get_order(42)->get_status());
+	}
+
+	public function testCorruptContextCannotBeTreatedAsLegacyPayment(): void
+	{
+		$GLOBALS['robokassa_test_orders'][42]['meta'][\Robokassa\Payment\PaymentContext::META_KEY] = 'corrupt';
+		$result = (new ClassicResultNotification($this->database))->process($this->request(), 'wc-processing');
+		$this->assertSame(409, $result->get_error_data());
+		$this->assertSame('pending', \wc_get_order(42)->get_status());
 	}
 
 	public function testFirstNotificationCompletesPaymentAndDuplicateHasNoSideEffects(): void
@@ -70,6 +139,17 @@ class ClassicResultNotificationTest extends TestCase
 			'refunded later' => array(array('status' => 'refunded', 'date_paid' => 100)),
 			'marker without date' => array(array('status' => 'custom', 'meta' => array(ClassicResultNotification::PROCESSED_META_KEY => 'yes'))),
 		);
+	}
+
+	public function testTrustedCaptureClearsHoldBeforeWooCommercePaymentHooks(): void
+	{
+		$GLOBALS['robokassa_test_orders'][42]['status'] = 'on-hold';
+		$GLOBALS['robokassa_test_orders'][42]['meta']['_robokassa_result2_state'] = 'HOLD';
+		$GLOBALS['robokassa_test_payment_complete_callback'] = function ($order) {
+			$this->assertSame('OK', $order->get_meta('_robokassa_result2_state'));
+		};
+		$this->assertSame('OK42', (new ClassicResultNotification($this->database))->process($this->request(), 'wc-processing'));
+		$this->assertSame('processing', \wc_get_order(42)->get_status());
 	}
 
 	public function testHoldTransactionDoesNotPreventActualPayment(): void

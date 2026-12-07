@@ -48,6 +48,15 @@
 	line-height: 1.5;
 }
 
+.robokassa-redirect-manual {
+	display: none;
+	margin-top: 1em;
+}
+
+.robokassa-redirect-manual.robokassa-visible {
+	display: inline-block;
+}
+
 .robokassa-sbp-wrapper {
 	margin: 2em auto;
 	max-width: 540px;

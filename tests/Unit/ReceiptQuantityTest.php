@@ -6,6 +6,13 @@ use Robokassa\Tests\Support\TestCase;
 
 class ReceiptQuantityTest extends TestCase
 {
+	protected function setUp(): void
+	{
+		parent::setUp();
+		$GLOBALS['wpdb'] = new ReceiptOperationDatabase();
+		$this->setOptions(array('robokassa_payment_wc_robokassa_enabled' => 'yes', 'robokassa_payment_MerchantLogin' => 'merchant', 'robokassa_payment_shoppass1' => 'pass1', 'robokassa_payment_shoppass2' => 'pass2'));
+	}
+
 	private function createOrder($quantity, $total = 100): \WC_Order
 	{
 		$GLOBALS['robokassa_test_orders'][42] = array(
@@ -100,6 +107,9 @@ class ReceiptQuantityTest extends TestCase
 	public function testHoldConfirmationIsNotSentForInvalidQuantity(): void
 	{
 		$order = $this->createOrder(0);
+		$order->update_meta_data('_robokassa_result2_state', 'HOLD');
+		$order->update_meta_data('_robokassa_operation_key', 'operation-key');
+		$order->save_meta_data();
 		$this->setOptions(array('robokassa_payment_hold_onoff' => 1));
 		\robokassa_hold_confirm(42, 'on-hold', 'processing', $order);
 		$this->assertBlockedWithNote('Подтверждение холда не отправлено');
@@ -115,12 +125,15 @@ class ReceiptQuantityTest extends TestCase
 	public function testValidHoldStillSendsReceiptWithOriginalQuantityAndAmount(): void
 	{
 		$order = $this->createOrder(2);
+		$order->update_meta_data('_robokassa_result2_state', 'HOLD');
+		$order->update_meta_data('_robokassa_operation_key', 'operation-key');
+		$order->save_meta_data();
 		$this->setOptions(array('robokassa_payment_hold_onoff' => 1));
 		\robokassa_hold_confirm(42, 'on-hold', 'processing', $order);
 		$this->assertCount(1, $GLOBALS['robokassa_test_http_requests']);
 		$request = $GLOBALS['robokassa_test_http_requests'][0];
 		$this->assertSame('https://auth.robokassa.ru/Merchant/Payment/Confirm', $request['url']);
-		$receipt = json_decode($request['args']['body']['Receipt'], true);
+		$receipt = json_decode(urldecode($request['args']['body']['Receipt']), true);
 		$this->assertCount(1, $receipt['items']);
 		$this->assertSame(2, $receipt['items'][0]['quantity']);
 		$this->assertEquals(100, $receipt['items'][0]['sum']);
@@ -147,4 +160,10 @@ class ReceiptQuantityTest extends TestCase
 		$this->assertCount(1, $GLOBALS['robokassa_test_orders'][42]['notes']);
 		$this->assertStringContainsString($message, $GLOBALS['robokassa_test_orders'][42]['notes'][0]);
 	}
+}
+
+class ReceiptOperationDatabase extends \wpdb
+{
+	public function prepare($sql, ...$args) { return $sql; }
+	public function get_var($sql) { return '1'; }
 }
