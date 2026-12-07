@@ -1,5 +1,9 @@
 <?php
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 use Robokassa\Payment\RoboDataBase;
 use Robokassa\Payment\RobokassaPayAPI;
 use Robokassa\Payment\RobokassaSms;
@@ -1219,7 +1223,7 @@ function robokassa_payment_initWC() {
 		return;
 	}
 
-	require_once ROBOKASSA_PLUGIN_DIR . '/labelsClasses.php';
+	require_once ROBOKASSA_PLUGIN_DIR . '/includes/payment-methods.php';
 
 	add_filter( 'woocommerce_payment_gateways', 'robokassa_payment_add_WC_WP_robokassa_class' );
 }
@@ -1229,8 +1233,8 @@ function robokassa_payment_initWC() {
  */
 function robokassa_payment_main_settings() {
 	$_GET['li'] = 'main';
-	include ROBOKASSA_PLUGIN_DIR . '/menu_rb.php';
-	include ROBOKASSA_PLUGIN_DIR . '/main_settings_rb.php';
+	include ROBOKASSA_PLUGIN_DIR . '/templates/admin/navigation.php';
+	include ROBOKASSA_PLUGIN_DIR . '/templates/admin/settings.php';
 }
 
 /**
@@ -1238,8 +1242,8 @@ function robokassa_payment_main_settings() {
  */
 function robokassa_payment_sms_settings() {
 	$_GET['li'] = 'sms';
-	include ROBOKASSA_PLUGIN_DIR . '/menu_rb.php';
-	include ROBOKASSA_PLUGIN_DIR . '/sms_settings_rb.php';
+	include ROBOKASSA_PLUGIN_DIR . '/templates/admin/navigation.php';
+	include ROBOKASSA_PLUGIN_DIR . '/templates/admin/sms.php';
 }
 
 /**
@@ -1247,8 +1251,8 @@ function robokassa_payment_sms_settings() {
  */
 function robokassa_payment_reg() {
 	$_GET['li'] = 'registration';
-	include ROBOKASSA_PLUGIN_DIR . '/menu_rb.php';
-	include ROBOKASSA_PLUGIN_DIR . '/main_settings_registration.php';
+	include ROBOKASSA_PLUGIN_DIR . '/templates/admin/navigation.php';
+	include ROBOKASSA_PLUGIN_DIR . '/templates/admin/registration.php';
 }
 
 /**
@@ -1261,8 +1265,8 @@ function robokassa_payment_credit() {
 	}
 
 	$_GET['li'] = 'credit';
-	include ROBOKASSA_PLUGIN_DIR . '/menu_rb.php';
-	include ROBOKASSA_PLUGIN_DIR . '/main_settings_credit.php';
+	include ROBOKASSA_PLUGIN_DIR . '/templates/admin/navigation.php';
+	include ROBOKASSA_PLUGIN_DIR . '/templates/admin/widget.php';
 }
 
 /**
@@ -1346,7 +1350,7 @@ function declare_cart_checkout_blocks_compatibility() {
 
 function robokassa_woocommerce_block_support() {
 	if ( class_exists( 'Automattic\WooCommerce\Blocks\Payments\Integrations\AbstractPaymentMethodType' ) ) {
-		require_once dirname( ROBOKASSA_PLUGIN_FILE ) . '/checkout-block.php';
+		require_once ROBOKASSA_PLUGIN_DIR . '/includes/class-wc-robokassa-blocks.php';
 
 		add_action(
 			'woocommerce_blocks_payment_method_type_registration',
@@ -1542,7 +1546,7 @@ function robokassa_is_amount_allowed_for_alias( $alias, $amount ) {
  */
 function robokassa_get_block_gateway_ids() {
 	if ( ! function_exists( 'robokassa_payment_add_WC_WP_robokassa_class' ) ) {
-		require_once ROBOKASSA_PLUGIN_DIR . '/labelsClasses.php';
+		require_once ROBOKASSA_PLUGIN_DIR . '/includes/payment-methods.php';
 	}
 
 	return robokassa_get_gateway_ids();

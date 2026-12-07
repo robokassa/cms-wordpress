@@ -1,5 +1,9 @@
 <?php
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 if ( ! \current_user_can( 'manage_options' ) ) {
 	echo '<br /><br />
 				<div class="error notice">

@@ -185,7 +185,7 @@ class WidgetCoverageTest extends TestCase {
 
 	public function testWidgetSettingsFormPreservesSelectionsAndEscapesBorderRadius(): void {
 		$this->setOptions(array('robokassa_widget_enabled' => 'false', 'robokassa_widget_component' => 'badge', 'robokassa_widget_size' => 's', 'robokassa_widget_type' => 'unsupported', 'robokassa_widget_color_scheme' => 'accent', 'robokassa_widget_border_radius' => '8px" autofocus onfocus="alert(1)'));
-		$html = $this->output(static function () { include dirname(__DIR__, 2) . '/templates/widget-badge-menu-form.php'; });
+		$html = $this->output(static function () { include dirname(__DIR__, 2) . '/templates/admin/widget-badge-menu-form.php'; });
 		$xpath = $this->document($html);
 		$this->assertSame('false', $xpath->query('//input[@name="robokassa_widget_enabled" and @checked]')->item(0)->getAttribute('value'));
 		$this->assertSame('badge', $xpath->query('//select[@name="robokassa_widget_component"]/option[@selected]')->item(0)->getAttribute('value'));

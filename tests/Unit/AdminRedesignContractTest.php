@@ -24,7 +24,7 @@ class AdminRedesignContractTest extends TestCase {
 	}
 
 	public function testMainSettingsRemainOneCompleteSettingsApiForm(): void {
-		$xpath = $this->document($this->render('main_settings_rb.php'));
+		$xpath = $this->document($this->render('settings.php'));
 		$form = $this->node($xpath, '//form');
 		$this->assertSame('options.php', $form->getAttribute('action'));
 		$this->assertSame('POST', strtoupper($form->getAttribute('method')));
@@ -47,7 +47,7 @@ class AdminRedesignContractTest extends TestCase {
 	}
 
 	public function testAllPanelsAndTheirFieldsAreAvailableBeforeJavascriptEnhancement(): void {
-		$xpath = $this->document($this->render('main_settings_rb.php'));
+		$xpath = $this->document($this->render('settings.php'));
 		$this->assertSame(5, $xpath->query('//section[@data-settings-section]')->length);
 		foreach (self::panelFields() as $key => $fields) {
 			$panel = $this->node($xpath, '//section[@data-settings-section="' . $key . '"]');
@@ -69,7 +69,7 @@ class AdminRedesignContractTest extends TestCase {
 	}
 
 	public function testLegacyControlMultiplicityAndCheckboxFallbacksArePreserved(): void {
-		$xpath = $this->document($this->render('main_settings_rb.php'));
+		$xpath = $this->document($this->render('settings.php'));
 		$double = array('robokassa_payment_wc_robokassa_enabled', 'robokassa_payment_test_onoff', 'robokassa_payment_marking_enabled', 'robokassa_payment_agent_fields_enabled');
 		foreach (self::optionalNames() as $name) { $double[] = $name; }
 		foreach (array_merge(...array_values(self::panelFields())) as $name) {
@@ -84,7 +84,7 @@ class AdminRedesignContractTest extends TestCase {
 	public function testUnavailableMethodsKeepTheirStoredValueWithoutAnEditableNamedCheckbox(): void {
 		$this->setOptions(array(CurrencyCatalog::OPTION => array('version' => 1, 'context' => hash('sha256', 'fixture-merchant|RU'), 'aliases' => array())));
 		foreach (self::optionalNames() as $index => $name) { $this->setOptions(array($name => $index % 2 === 0 ? 'yes' : 'no')); }
-		$xpath = $this->document($this->render('main_settings_rb.php'));
+		$xpath = $this->document($this->render('settings.php'));
 		foreach (self::optionalNames() as $index => $name) {
 			$hidden = $this->node($xpath, '//input[@type="hidden"][@name="' . $name . '"]');
 			$this->assertSame($index % 2 === 0 ? 'yes' : 'no', $hidden->getAttribute('value'));
@@ -97,7 +97,7 @@ class AdminRedesignContractTest extends TestCase {
 	public function testControlIdsAreUniqueAndEditableFieldsHaveAssociatedLabels(string $country, bool $available): void {
 		$this->setOptions(array('robokassa_country_code' => $country));
 		if (!$available) { $this->setOptions(array(CurrencyCatalog::OPTION => array())); }
-		$xpath = $this->document($this->render('main_settings_rb.php'));
+		$xpath = $this->document($this->render('settings.php'));
 		$ids = array();
 		foreach ($xpath->query('//*[@id]') as $element) {
 			$id = $element->getAttribute('id');
@@ -129,7 +129,7 @@ class AdminRedesignContractTest extends TestCase {
 		);
 		$this->setOptions($secrets);
 		$before = $GLOBALS['robokassa_test_options'];
-		$xpath = $this->document($this->render('main_settings_rb.php'));
+		$xpath = $this->document($this->render('settings.php'));
 		foreach ($secrets as $name => $value) {
 			$control = $this->node($xpath, '//form//input[@name="' . $name . '"]');
 			$this->assertSame('password', $control->getAttribute('type'));
@@ -143,7 +143,7 @@ class AdminRedesignContractTest extends TestCase {
 	}
 
 	public function testCallbackUrlsRemainReadOnlyAndCopyButtonsCannotSubmitTheFormWithoutJavascript(): void {
-		$xpath = $this->document($this->render('main_settings_rb.php'));
+		$xpath = $this->document($this->render('settings.php'));
 		foreach (array('ResultURL' => 'result', 'SuccessURL' => 'success', 'FailURL' => 'fail') as $id => $route) {
 			$code = $this->node($xpath, '//code[@id="' . $id . '"]');
 			$this->assertSame('https://shop.example.test/?robokassa=' . $route, trim($code->textContent));
@@ -157,7 +157,7 @@ class AdminRedesignContractTest extends TestCase {
 	/** @dataProvider savedModes */
 	public function testHeaderDescribesOnlySavedSettingsAndNeverClaimsAConfirmedConnection(string $enabled, $testMode, string $paymentLabel, string $modeLabel): void {
 		$this->setOptions(array('robokassa_payment_wc_robokassa_enabled' => $enabled, 'robokassa_payment_test_onoff' => $testMode, 'robokassa_payment_MerchantLogin' => '', 'robokassa_payment_shoppass1' => '', 'robokassa_payment_shoppass2' => ''));
-		$xpath = $this->document($this->render('menu_rb.php'));
+		$xpath = $this->document($this->render('navigation.php'));
 		$status = $this->node($xpath, '//*[@aria-label="Сохранённые настройки"]');
 		$this->assertSame(2, $xpath->query('./span', $status)->length);
 		$this->assertStringContainsString($paymentLabel, $status->textContent);
@@ -190,7 +190,7 @@ class AdminRedesignContractTest extends TestCase {
 
 	private function render(string $file): string {
 		ob_start();
-		try { include dirname(__DIR__, 2) . '/' . $file; return ob_get_contents(); }
+		try { include dirname(__DIR__, 2) . '/templates/admin/' . $file; return ob_get_contents(); }
 		finally { ob_end_clean(); }
 	}
 

@@ -1,5 +1,9 @@
 <?php
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 use Automattic\WooCommerce\Blocks\Payments\Integrations\AbstractPaymentMethodType;
 
 final class WC_Robokassa_Blocks extends AbstractPaymentMethodType {
@@ -59,7 +63,7 @@ final class WC_Robokassa_Blocks extends AbstractPaymentMethodType {
 		if ( ! wp_script_is( 'robokassa-blocks-integration', 'registered' ) ) {
 			wp_register_script(
 				'robokassa-blocks-integration',
-				plugin_dir_url( __FILE__ ) . 'blocks.js',
+				plugins_url( 'assets/js/robokassa-blocks.js', ROBOKASSA_PLUGIN_FILE ),
 				array(
 					'wc-blocks-registry',
 					'wc-settings',
@@ -69,7 +73,7 @@ final class WC_Robokassa_Blocks extends AbstractPaymentMethodType {
 					'wp-i18n',
 					'wp-data',
 				),
-				filemtime( __DIR__ . '/blocks.js' ),
+				filemtime( ROBOKASSA_PLUGIN_DIR . '/assets/js/robokassa-blocks.js' ),
 				true
 			);
 			$methods = array_map(

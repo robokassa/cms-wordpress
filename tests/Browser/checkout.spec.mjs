@@ -11,7 +11,7 @@ for (const type of ['classic', 'blocks']) {
     page.on('pageerror', (error) => errors.push(error.message));
     const blockAssets = [];
     page.on('response', (response) => {
-      if (/\/blocks\.js(?:\?|$)/.test(response.url())) blockAssets.push({ url: response.url(), status: response.status() });
+      if (new URL(response.url()).pathname.endsWith('/assets/js/robokassa-blocks.js')) blockAssets.push({ url: response.url(), status: response.status() });
     });
     let payment;
     await page.route(/https:\/\/(?:[^/]+\.)?(?:robokassa\.(?:ru|kz|com)|roboxchange\.com)\//, async (route) => {
@@ -51,7 +51,7 @@ for (const type of ['classic', 'blocks']) {
       expect(blockAssets.length).toBeGreaterThan(0);
       expect(blockAssets.every((asset) => asset.status === 200)).toBe(true);
       if (process.env.ROBOKASSA_PACKAGED_SLUG) {
-        expect(blockAssets.every((asset) => new URL(asset.url).pathname.includes(`/plugins/${process.env.ROBOKASSA_PACKAGED_SLUG}/blocks.js`))).toBe(true);
+        expect(blockAssets.every((asset) => new URL(asset.url).pathname.includes(`/plugins/${process.env.ROBOKASSA_PACKAGED_SLUG}/assets/js/robokassa-blocks.js`))).toBe(true);
       }
     }
   });

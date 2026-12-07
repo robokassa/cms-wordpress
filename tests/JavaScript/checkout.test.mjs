@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 
-const blockSource = readFileSync(new URL('../../blocks.js', import.meta.url), 'utf8');
+const blockSource = readFileSync(new URL('../../assets/js/robokassa-blocks.js', import.meta.url), 'utf8');
 const classicSource = readFileSync(new URL('../../assets/js/robokassa-checkout.js', import.meta.url), 'utf8');
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 

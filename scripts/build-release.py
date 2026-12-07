@@ -6,7 +6,7 @@ import subprocess
 import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-ROOT_FILES = {'LICENSE.txt', 'composer.json', 'readme.txt', 'uninstall.php', 'blocks.js'}
+ROOT_FILES = {'LICENSE.txt', 'composer.json', 'readme.txt', 'uninstall.php', 'wp_robokassa.php'}
 DIRECTORIES = {'classes', 'includes', 'templates', 'assets', 'images', 'certificates', 'languages'}
 
 parser = argparse.ArgumentParser()
@@ -30,7 +30,9 @@ else:
         if (ROOT / directory).exists():
             paths.extend(str(p.relative_to(ROOT)) for p in (ROOT / directory).rglob('*') if p.is_file())
 selected = sorted(path for path in set(paths) if (
-    path in ROOT_FILES or '/' not in path and path.endswith('.php') or path.split('/')[0] in DIRECTORIES
+    path in ROOT_FILES
+    or (args.revision and ('/' not in path and path.endswith('.php') or path == 'blocks.js'))
+    or path.split('/')[0] in DIRECTORIES
 ) and not path.lower().endswith(('.md', '.mdx', '.markdown'))
     and not any(part.startswith('.') for part in pathlib.PurePosixPath(path).parts))
 version = re.search(rb'^\s*\*\s*Version:\s*(\S+)', read('wp_robokassa.php'), re.M).group(1).decode()
@@ -47,9 +49,11 @@ with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as arch
     info.compress_type = zipfile.ZIP_DEFLATED
     archive.writestr(info, b'{}\n')
 with zipfile.ZipFile(output) as archive:
-    required = {'wp_robokassa.php', 'checkout-block.php', 'blocks.js', 'data/currencies.json'}
-    if not args.revision:
-        required.add('assets/js/robokassa-checkout.js')
+    required = {'wp_robokassa.php', 'data/currencies.json'}
+    if args.revision:
+        required.update({'checkout-block.php', 'blocks.js'})
+    else:
+        required.update({'includes/class-wc-robokassa-blocks.php', 'assets/js/robokassa-blocks.js', 'assets/js/robokassa-checkout.js'})
     missing = required - {name.removeprefix(f'{args.slug}/') for name in archive.namelist()}
     if missing:
         raise RuntimeError(f'missing release assets: {sorted(missing)}')

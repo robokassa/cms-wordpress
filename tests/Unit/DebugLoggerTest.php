@@ -116,7 +116,7 @@ class DebugLoggerTest extends TestCase
 		$path = $directory . '/data/robokassa_DEBUG.txt';
 		try {
 			copy($root . '/wp_robokassa.php', $directory . '/wp_robokassa.php');
-			foreach (array('payment-widget.php', 'StatusReporter.php', 'classes', 'includes') as $entry) {
+			foreach (array('classes', 'includes') as $entry) {
 				symlink($root . '/' . $entry, $directory . '/' . $entry);
 			}
 			file_put_contents($path, 'private@example.test +79990000000 private product');
@@ -130,7 +130,7 @@ class DebugLoggerTest extends TestCase
 			$this->assertSame('loaded', implode("\n", $output));
 			$this->assertFileDoesNotExist($path);
 		} finally {
-			foreach (array('payment-widget.php', 'StatusReporter.php', 'classes', 'includes', 'wp_robokassa.php', 'data/robokassa_DEBUG.txt') as $entry) {
+			foreach (array('classes', 'includes', 'wp_robokassa.php', 'data/robokassa_DEBUG.txt') as $entry) {
 				if (file_exists($directory . '/' . $entry) || is_link($directory . '/' . $entry)) {
 					unlink($directory . '/' . $entry);
 				}

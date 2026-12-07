@@ -1,5 +1,9 @@
 <?php
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 use Robokassa\Payment\Util;
 
 if ( ! \current_user_can( 'manage_options' ) ) {

@@ -1,5 +1,9 @@
 <?php
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 use Robokassa\Payment\Util;
 
 /**
@@ -12,7 +16,7 @@ function robokassa_get_plugin_version() {
 		return ROBOKASSA_PAYMENT_VERSION;
 	}
 
-	$pluginFile = __DIR__ . '/wp_robokassa.php';
+	$pluginFile = ROBOKASSA_PLUGIN_FILE;
 
 	if ( ! file_exists( $pluginFile ) ) {
 		return 'unknown';
@@ -31,8 +35,8 @@ function robokassa_get_plugin_version() {
 	return $pluginData['Version'];
 }
 
-register_activation_hook( __DIR__ . '/wp_robokassa.php', 'robokassa_plugin_activated' );
-register_deactivation_hook( __DIR__ . '/wp_robokassa.php', 'robokassa_plugin_deactivated' );
+register_activation_hook( ROBOKASSA_PLUGIN_FILE, 'robokassa_plugin_activated' );
+register_deactivation_hook( ROBOKASSA_PLUGIN_FILE, 'robokassa_plugin_deactivated' );
 
 function robokassa_plugin_activated() {
 	robokassa_notify_status_change( 'enabled' );

@@ -45,7 +45,7 @@ class AdminFormsCoverageTest extends TestCase {
 	}
 
 	public static function protectedPages(): array {
-		return array_map(static function ($file) { return array($file); }, array('main_settings_rb.php', 'main_settings_credit.php', 'main_settings_registration.php', 'sms_settings_rb.php', 'menu_rb.php'));
+		return array_map(static function ($file) { return array($file); }, array('settings.php', 'widget.php', 'registration.php', 'sms.php', 'navigation.php'));
 	}
 
 	public function testMainFormKeepsExactCredentialBytesAndEscapesEveryAttribute(): void {
@@ -61,7 +61,7 @@ class AdminFormsCoverageTest extends TestCase {
 		);
 		$this->setOptions($secrets);
 		$before = $GLOBALS['robokassa_test_options'];
-		$html = $this->render('main_settings_rb.php');
+		$html = $this->render('settings.php');
 		$xpath = $this->document($html);
 		foreach ($secrets as $name => $value) {
 			$input = $this->node($xpath, '//input[@name="' . $name . '"]');
@@ -109,7 +109,7 @@ class AdminFormsCoverageTest extends TestCase {
 		));
 		$GLOBALS['robokassa_test_pages'] = array((object)array('ID' => 123, 'post_title' => '<custom destination>'));
 		$GLOBALS['robokassa_test_wc_tax_rates'] = array('reduced' => array(1 => array('rate' => 7)), 'later' => array(2 => array('rate' => 20)));
-		$html = $this->render('main_settings_rb.php');
+		$html = $this->render('settings.php');
 		$xpath = $this->document($html);
 		$this->assertSame($enabled, $this->node($xpath, '//input[@id="enabled_on"]')->hasAttribute('checked'));
 		$this->assertSame(!$enabled, $this->node($xpath, '//input[@id="enabled_off"]')->hasAttribute('checked'));
@@ -159,7 +159,7 @@ class AdminFormsCoverageTest extends TestCase {
 			'robokassa_payment_method_split_enabled' => 'no',
 			CurrencyCatalog::OPTION => array('version' => 1, 'context' => hash('sha256', 'merchant|RU'), 'aliases' => array('OTP' => array('Alias' => 'OTP'), 'PODELI' => array('Alias' => 'PODELI'))),
 		));
-		$xpath = $this->document($this->render('main_settings_rb.php'));
+		$xpath = $this->document($this->render('settings.php'));
 		foreach (array('credit' => true, 'podeli' => false) as $id => $enabled) {
 			$name = 'robokassa_payment_method_' . $id . '_enabled';
 			$input = $this->node($xpath, '//input[@type="checkbox"][@name="' . $name . '"]');
@@ -175,15 +175,15 @@ class AdminFormsCoverageTest extends TestCase {
 			$this->assertSame(1, $xpath->query('ancestor::td//input[@type="checkbox"][@disabled]', $hidden)->length);
 		}
 		$this->setOptions(array('robokassa_country_code' => 'KZ'));
-		$this->assertSame(0, $this->document($this->render('main_settings_rb.php'))->query('//input[starts-with(@name,"robokassa_payment_method_")]')->length);
+		$this->assertSame(0, $this->document($this->render('settings.php'))->query('//input[starts-with(@name,"robokassa_payment_method_")]')->length);
 	}
 
 	public function testSubscriptionAgreementDefaultsAndCustomValuesStayEditableAndEscaped(): void {
-		$xpath = $this->document($this->render('main_settings_rb.php'));
+		$xpath = $this->document($this->render('settings.php'));
 		$this->assertStringContainsString('href="%s"', $this->node($xpath, '//input[@name="robokassa_agreement_text"]')->getAttribute('value'));
 		$values = array('robokassa_agreement_text' => 'Согласие "<a href="%s">%s</a>', 'robokassa_agreement_pd_link' => 'https://shop.test/pd?a="&b=1', 'robokassa_agreement_oferta_link' => 'https://shop.test/oferta?<script>');
 		$this->setOptions($values);
-		$xpath = $this->document($this->render('main_settings_rb.php'));
+		$xpath = $this->document($this->render('settings.php'));
 		foreach ($values as $name => $value) { $this->assertSame($value, $this->node($xpath, '//input[@name="' . $name . '"]')->getAttribute('value')); }
 	}
 
@@ -191,7 +191,7 @@ class AdminFormsCoverageTest extends TestCase {
 		$template = "Заказ {order_number}\n</textarea><script>alert(1)</script> & {fio}";
 		foreach (array(true, false) as $enabled) {
 			$this->setOptions(array('robokassa_payment_sms_translit' => $enabled ? 'on' : '', 'robokassa_payment_sms1_enabled' => $enabled ? 'on' : '', 'robokassa_payment_sms2_enabled' => $enabled ? 'on' : '', 'robokassa_payment_sms1_text' => $template, 'robokassa_payment_sms2_text' => '{address} & "получатель"'));
-			$xpath = $this->document($this->render('sms_settings_rb.php'));
+			$xpath = $this->document($this->render('sms.php'));
 			$this->assertSame(Settings::SMS_GROUP, $this->node($xpath, '//input[@name="option_page"]')->getAttribute('value'));
 			foreach (array('robokassa_payment_sms_translit', 'robokassa_payment_sms1_enabled', 'robokassa_payment_sms2_enabled') as $name) {
 				$this->assertSame('', $this->node($xpath, '//input[@type="hidden"][@name="' . $name . '"]')->getAttribute('value'));
@@ -205,7 +205,7 @@ class AdminFormsCoverageTest extends TestCase {
 
 	public function testWidgetSettingsUseDedicatedGroupAndEverySavedChoice(): void {
 		$this->setOptions(array('robokassa_widget_enabled' => 'true', 'robokassa_widget_component' => 'badge', 'robokassa_widget_theme' => 'dark', 'robokassa_catalog_badge_enabled' => 'true', 'robokassa_catalog_badge_size' => 's', 'robokassa_catalog_badge_theme' => 'dark', 'robokassa_graph_enabled' => 'false', 'robokassa_widget_size' => 's', 'robokassa_widget_show_logo' => 'false', 'robokassa_widget_type' => 'invalid', 'robokassa_widget_border_radius' => '12px" onfocus="alert(1)', 'robokassa_widget_has_second_line' => 'true', 'robokassa_widget_description_position' => 'right', 'robokassa_widget_color_scheme' => 'accent'));
-		$xpath = $this->document($this->render('main_settings_credit.php'));
+		$xpath = $this->document($this->render('widget.php'));
 		$this->assertSame(Settings::WIDGET_GROUP, $this->node($xpath, '//input[@name="option_page"]')->getAttribute('value'));
 		foreach (array('robokassa_widget_component' => 'badge', 'robokassa_widget_theme' => 'dark', 'robokassa_catalog_badge_size' => 's', 'robokassa_catalog_badge_theme' => 'dark', 'robokassa_widget_size' => 's', 'robokassa_widget_type' => '', 'robokassa_widget_description_position' => 'right', 'robokassa_widget_color_scheme' => 'accent') as $name => $value) { $this->assertSelected($xpath, $name, $value); }
 		foreach (array('robokassa_widget_enabled' => 'true', 'robokassa_catalog_badge_enabled' => 'true', 'robokassa_graph_enabled' => 'false', 'robokassa_widget_show_logo' => 'false', 'robokassa_widget_has_second_line' => 'true') as $name => $value) { $this->assertSame($value, $this->node($xpath, '//input[@name="' . $name . '"][@checked]')->getAttribute('value')); }
@@ -215,7 +215,7 @@ class AdminFormsCoverageTest extends TestCase {
 	}
 
 	public function testRegistrationPayloadContainsOnlyExpectedCallbackUrlsAndPinsPostMessageOrigin(): void {
-		$html = $this->render('main_settings_registration.php');
+		$html = $this->render('registration.php');
 		$xpath = $this->document($html);
 		$this->assertSame('https://reg2.robokassa.ru/register/wordpress', $this->node($xpath, '//iframe')->getAttribute('src'));
 		$this->assertSame(1, preg_match('/const robokassaRegistrationData\s*=\s*(\{.*?\})\s*;/s', $html, $match));
@@ -228,7 +228,7 @@ class AdminFormsCoverageTest extends TestCase {
 	public function testMenuUsesAllowedTabsAndHidesWidgetSettingsInKazakhstan(array $request, string $country, string $expected): void {
 		$_GET = $request;
 		$this->setOptions(array('robokassa_country_code' => $country));
-		$html = $this->render('menu_rb.php');
+		$html = $this->render('navigation.php');
 		$xpath = $this->document($html);
 		$active = $xpath->query('//a[@aria-current="page"]');
 		$this->assertSame(1, $active->length);
@@ -349,15 +349,15 @@ class AdminFormsCoverageTest extends TestCase {
 	}
 
 	public static function settingsCallbacks(): array {
-		return array(array('main_settings_rb.php', 'main'), array('sms_settings_rb.php', 'sms'), array('main_settings_registration.php', 'registration'), array('main_settings_credit.php', 'credit'));
+		return array(array('settings.php', 'main'), array('sms.php', 'sms'), array('registration.php', 'registration'), array('widget.php', 'credit'));
 	}
 
 	private function render(string $file): string {
 		ob_start();
 		try {
-			$callbacks = array('main_settings_rb.php' => 'robokassa_payment_main_settings', 'sms_settings_rb.php' => 'robokassa_payment_sms_settings', 'main_settings_registration.php' => 'robokassa_payment_reg', 'main_settings_credit.php' => 'robokassa_payment_credit', 'oferta' => 'robokassa_payment_oferta');
+			$callbacks = array('settings.php' => 'robokassa_payment_main_settings', 'sms.php' => 'robokassa_payment_sms_settings', 'registration.php' => 'robokassa_payment_reg', 'widget.php' => 'robokassa_payment_credit', 'oferta' => 'robokassa_payment_oferta');
 			if (isset($callbacks[$file])) { $callbacks[$file](); }
-			else { require dirname(__DIR__, 2) . '/' . $file; }
+			else { require dirname(__DIR__, 2) . '/templates/admin/' . $file; }
 			return ob_get_contents();
 		}
 		finally { ob_end_clean(); }

@@ -1,5 +1,9 @@
 <?php
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 if ( ! \current_user_can( 'manage_options' ) ) {
 	echo '<br /><br />
 				<div class="error notice">
@@ -20,7 +24,7 @@ if ( ! \current_user_can( 'manage_options' ) ) {
 			<form action="options.php" method="POST">
 				<?php settings_fields( \Robokassa\Payment\Settings::WIDGET_GROUP ); ?>
 
-				<?php require __DIR__ . '/templates/widget-badge-menu-form.php'; ?>
+				<?php require __DIR__ . '/widget-badge-menu-form.php'; ?>
 
 				<p class="submit">
 					<input type="submit" class="button-primary" value="<?php esc_attr_e( 'Сохранить настройки', 'robokassa' ); ?>"/>

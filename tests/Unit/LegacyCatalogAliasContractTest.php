@@ -5,7 +5,7 @@ namespace Robokassa\Tests\Unit;
 use Robokassa\Payment\CurrencyCatalog;
 use Robokassa\Tests\Support\TestCase;
 
-require_once dirname(__DIR__, 2) . '/labelsGenerator.php';
+require_once dirname(__DIR__, 2) . '/includes/labels-generator.php';
 
 class LegacyCatalogAliasContractTest extends TestCase {
 
@@ -48,8 +48,8 @@ class LegacyCatalogAliasContractTest extends TestCase {
 	public function testLegacyCatalogHelpersCanBeLoadedAgainWithoutReplacingTheirContracts(): void {
 		$input = array('Groups' => array('Group' => array('Items' => array('Currency' => array('@attributes' => array('Alias' => 'SBP'))))));
 		$before = \robokassa_labels_collect_aliases($input);
-		require dirname(__DIR__, 2) . '/labelsGenerator.php';
-		require dirname(__DIR__, 2) . '/labelsGenerator.php';
+		require dirname(__DIR__, 2) . '/includes/labels-generator.php';
+		require dirname(__DIR__, 2) . '/includes/labels-generator.php';
 		$this->assertSame(array('SBP' => array('Alias' => 'SBP')), $before);
 		$this->assertSame($before, \robokassa_labels_collect_aliases($input));
 		$this->assertSame(array('value'), \robokassa_labels_wrap_list('value'));

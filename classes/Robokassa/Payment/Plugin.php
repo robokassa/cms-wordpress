@@ -12,8 +12,9 @@ class Plugin {
 		}
 		self::$booted = true;
 		require_once ROBOKASSA_PLUGIN_DIR . '/includes/legacy-functions.php';
-		require_once ROBOKASSA_PLUGIN_DIR . '/payment-widget.php';
-		require_once ROBOKASSA_PLUGIN_DIR . '/StatusReporter.php';
+		require_once ROBOKASSA_PLUGIN_DIR . '/includes/labels-generator.php';
+		require_once ROBOKASSA_PLUGIN_DIR . '/includes/payment-widget.php';
+		require_once ROBOKASSA_PLUGIN_DIR . '/includes/status-reporter.php';
 		( new AdminSettings() )->registerHooks();
 		( new BackgroundJobs() )->registerHooks();
 		( new Checkout() )->registerHooks();

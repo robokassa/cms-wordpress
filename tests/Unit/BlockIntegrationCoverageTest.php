@@ -6,7 +6,7 @@ use Robokassa\Tests\Support\TestCase;
 
 require_once dirname(__DIR__) . '/Support/WordPressBoundaryFixtures.php';
 require_once dirname(__DIR__) . '/Support/BlockIntegrationFixtures.php';
-require_once dirname(__DIR__, 2) . '/checkout-block.php';
+require_once dirname(__DIR__, 2) . '/includes/class-wc-robokassa-blocks.php';
 
 class BlockIntegrationCoverageTest extends TestCase {
 	protected function setUp(): void {
@@ -95,7 +95,7 @@ class BlockIntegrationCoverageTest extends TestCase {
 		$blocks = new \WC_Robokassa_Blocks('robokassa');
 		$this->assertSame(array('robokassa-blocks-integration'), $blocks->get_payment_method_script_handles());
 		$script = $GLOBALS['robokassa_test_registered_scripts']['robokassa-blocks-integration'];
-		$this->assertStringEndsWith('/blocks.js', $script['src']);
+		$this->assertStringEndsWith('/assets/js/robokassa-blocks.js', $script['src']);
 		$this->assertContains('wc-blocks-checkout', $script['deps']);
 		$this->assertContains('wp-data', $script['deps']);
 		$this->assertTrue($script['inFooter']);

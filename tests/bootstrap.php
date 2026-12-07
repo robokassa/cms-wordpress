@@ -24,4 +24,4 @@ require_once dirname(__DIR__) . '/classes/Robokassa/Payment/RobokassaSms.php';
 
 chdir(dirname(__DIR__));
 require_once dirname(__DIR__) . '/wp_robokassa.php';
-require_once dirname(__DIR__) . '/labelsClasses.php';
+require_once dirname(__DIR__) . '/includes/payment-methods.php';

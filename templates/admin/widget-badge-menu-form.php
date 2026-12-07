@@ -1,4 +1,9 @@
 <?php
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 $widget_enabled = get_option( 'robokassa_widget_enabled', 'false' );
 $component      = get_option( 'robokassa_widget_component', 'widget' );
 $widget_theme   = get_option( 'robokassa_widget_theme', 'light' );

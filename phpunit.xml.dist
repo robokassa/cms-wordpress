@@ -15,17 +15,7 @@
             <directory suffix=".php">classes/Robokassa/Payment</directory>
             <directory suffix=".php">includes</directory>
             <directory suffix=".php">templates</directory>
-            <file>labelsClasses.php</file>
             <file>wp_robokassa.php</file>
-            <file>payment-widget.php</file>
-            <file>checkout-block.php</file>
-            <file>labelsGenerator.php</file>
-            <file>StatusReporter.php</file>
-            <file>main_settings_rb.php</file>
-            <file>main_settings_credit.php</file>
-            <file>main_settings_registration.php</file>
-            <file>sms_settings_rb.php</file>
-            <file>menu_rb.php</file>
         </include>
     </coverage>
 </phpunit>

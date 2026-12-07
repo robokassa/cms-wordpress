@@ -75,6 +75,11 @@ class Robokassa_WooCommerce_Integration
 
 	public function testRealStorageAndGatewayRegistration()
 	{
+		foreach (array('activate' => array('robokassa_plugin_activated', 'robokassa_payment_wp_robokassa_activate'), 'deactivate' => array('robokassa_plugin_deactivated', 'robokassa_payment_wp_robokassa_deactivate')) as $action => $callbacks) {
+			foreach ($callbacks as $callback) {
+				$this->check(has_action($action . '_' . plugin_basename(ROBOKASSA_PLUGIN_FILE), $callback) !== false, 'не зарегистрирован обработчик ' . $callback . ' для основного файла плагина');
+			}
+		}
 		$features = \Automattic\WooCommerce\Utilities\FeaturesUtil::get_compatible_features_for_plugin(plugin_basename(ROBOKASSA_PLUGIN_FILE));
 		foreach (array('custom_order_tables', 'cart_checkout_blocks') as $feature) {
 			$this->check(in_array($feature, $features['compatible'], true), 'WooCommerce не распознаёт совместимость плагина с ' . $feature);

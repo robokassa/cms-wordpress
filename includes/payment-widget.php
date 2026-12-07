@@ -1,5 +1,9 @@
 <?php
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 add_action( 'woocommerce_single_product_summary', 'payment_product_widget', 25 );
 add_action( 'woocommerce_before_shop_loop_item_title', 'robokassa_product_loop_badge', 11 );
 add_action( 'wp_enqueue_scripts', 'robokassa_widget_enqueue_assets' );
@@ -36,11 +40,11 @@ function robokassa_product_loop_badge() {
 	}
 
 	$badge = robokassa_catalog_badge_get_settings();
-	if ( ! file_exists( __DIR__ . '/assets/images/robokassa-badges/' . $badge['file'] ) ) {
+	if ( ! file_exists( ROBOKASSA_PLUGIN_DIR . '/assets/images/robokassa-badges/' . $badge['file'] ) ) {
 		return;
 	}
 
-	$src = plugin_dir_url( __FILE__ ) . 'assets/images/robokassa-badges/' . $badge['file'];
+	$src = plugin_dir_url( ROBOKASSA_PLUGIN_FILE ) . 'assets/images/robokassa-badges/' . $badge['file'];
 
 	echo '<div class="robokassa-widget-wrapper robokassa-widget-wrapper--loop robokassa-widget-wrapper--loop-overlay">';
 	echo '<img class="robokassa-catalog-badge robokassa-catalog-badge--' . esc_attr( $badge['size'] ) . '" src="' . esc_url( $src ) . '" alt="' . esc_attr__( 'Оплата частями Robokassa', 'robokassa' ) . '" loading="lazy" decoding="async" width="' . esc_attr( $badge['width'] ) . '" height="' . esc_attr( $badge['height'] ) . '" />';
@@ -457,8 +461,8 @@ function robokassa_widget_enqueue_assets() {
 		return;
 	}
 
-	$style_path    = __DIR__ . '/assets/css/robokassa-widget.css';
-	$style_url     = plugin_dir_url( __FILE__ ) . 'assets/css/robokassa-widget.css';
+	$style_path    = ROBOKASSA_PLUGIN_DIR . '/assets/css/robokassa-widget.css';
+	$style_url     = plugin_dir_url( ROBOKASSA_PLUGIN_FILE ) . 'assets/css/robokassa-widget.css';
 	$style_version = file_exists( $style_path ) ? filemtime( $style_path ) : null;
 
 	wp_enqueue_style(
@@ -481,8 +485,8 @@ function robokassa_widget_enqueue_assets() {
 		true
 	);
 
-	$local_script_path    = __DIR__ . '/assets/js/robokassa-widget-init.js';
-	$local_script_url     = plugin_dir_url( __FILE__ ) . 'assets/js/robokassa-widget-init.js';
+	$local_script_path    = ROBOKASSA_PLUGIN_DIR . '/assets/js/robokassa-widget-init.js';
+	$local_script_url     = plugin_dir_url( ROBOKASSA_PLUGIN_FILE ) . 'assets/js/robokassa-widget-init.js';
 	$local_script_version = file_exists( $local_script_path ) ? filemtime( $local_script_path ) : null;
 
 	wp_enqueue_script(
