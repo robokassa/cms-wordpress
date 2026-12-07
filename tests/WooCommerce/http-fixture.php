@@ -6,6 +6,8 @@ if (!defined('ROBOKASSA_TEST_ENVIRONMENT') || ROBOKASSA_TEST_ENVIRONMENT !== tru
 
 add_filter('action_scheduler_allow_async_request_runner', static function () { return false; });
 
+add_filter('woocommerce_prevent_automatic_wizard_redirect', '__return_true');
+
 add_filter('pre_wp_mail', static function () { return true; });
 
 add_filter('pre_http_request', static function ($response, $args, $url) {
