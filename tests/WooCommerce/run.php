@@ -515,6 +515,61 @@ class Robokassa_WooCommerce_Integration
 		}
 	}
 
+	public function testRecreatedCheckoutItemsKeepPaymentContextCompatible()
+	{
+		global $wpdb;
+		foreach (array(false, true) as $legacy) {
+			foreach (array(false, true) as $changed) {
+				list($order, $product) = $this->order('robokassa', 3);
+				$shipping = new WC_Order_Item_Shipping();
+				$shipping->set_method_title('СДЭК: Пункт выдачи');
+				$shipping->set_total(0);
+				$order->add_item($shipping);
+				$order->calculate_totals();
+				$order->save();
+				$service = new Robokassa\Payment\PaymentContext();
+				$receipt = createRobokassaReceipt($order);
+				$context = $service->prepare($order, 'robokassa', $receipt);
+				$this->check(is_array($context), 'не сохранён исходный контекст оплаты');
+				if ($legacy) {
+					unset($context['content_fingerprint']);
+					$order->update_meta_data(Robokassa\Payment\PaymentContext::META_KEY, $context);
+					$order->save_meta_data();
+				}
+				$oldIds = array_keys($order->get_items(array('line_item', 'shipping')));
+				$order->remove_order_items();
+				$order->add_product($product, 3);
+				$shipping = new WC_Order_Item_Shipping();
+				$shipping->set_method_title('СДЭК: Пункт выдачи');
+				$shipping->set_total(0);
+				$order->add_item($shipping);
+				$order->calculate_totals();
+				$order->save();
+				if ($changed) {
+					$item = current($order->get_items());
+					$item->set_name('другой товар');
+					$item->save();
+				}
+				$order = new WC_Order($order->get_id());
+				$this->check($oldIds !== array_keys($order->get_items(array('line_item', 'shipping'))), 'тест не пересоздал строки в БД');
+				$this->check($service->matchesAmount($order, '300.000000') === !$changed, 'ошибка проверки состава после пересоздания строк');
+				$request = array('InvId' => (string)$order->get_id(), 'OutSum' => '300.000000');
+				$request['SignatureValue'] = robokassa_payment_build_callback_signature($request, robokassa_payment_get_callback_password(2));
+				$handler = new Robokassa\Payment\ClassicResultNotification($wpdb);
+				$result = $handler->process($request, 'wc-processing');
+				if ($changed) {
+					$this->check(is_wp_error($result) && $result->get_error_code() === 'robokassa_result_context_mismatch', 'изменённый товар ошибочно оплачен');
+					$this->check(!(new WC_Order($order->get_id()))->get_date_paid(), 'отклонённому платежу установлена дата оплаты');
+				} else {
+					$this->check($result === 'OK' . $order->get_id(), 'не принят платёж после пересоздания неизменного состава');
+					$this->check($handler->process($request, 'wc-processing') === $result, 'повторный ResultURL не идемпотентен');
+					$this->check($service->get(new WC_Order($order->get_id())) === $context, 'исходный контекст оплаты перезаписан');
+					$this->check(wc_get_product($product->get_id())->get_stock_quantity() === 7, 'остатки списаны неверно или повторно');
+				}
+			}
+		}
+	}
+
 	public function testSettingsSanitizeThroughWordPress()
 	{
 		if (!class_exists('Robokassa\Payment\Settings')) {
