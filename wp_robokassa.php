@@ -5,7 +5,7 @@
  * Plugin URI: https://robokassa.com/
  * Author: Robokassa
  * Author URI: https://robokassa.com
- * Version: 2.0.0
+ * Version: 2.0.1
  * Requires at least: 5.7
  * Requires PHP: 7.4
  * Requires Plugins: woocommerce
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 define( 'ROBOKASSA_PLUGIN_FILE', __FILE__ );
 define( 'ROBOKASSA_PLUGIN_DIR', __DIR__ );
-define( 'ROBOKASSA_VERSION', '2.0.0' );
+define( 'ROBOKASSA_VERSION', '2.0.1' );
 define( 'ROBOKASSA_PAYMENT_CURRENCY_LABELS_CRON_HOOK', 'robokassa_refresh_currency_labels_daily' );
 if ( ! defined( 'ROBOKASSA_PAYMENT_DEBUG_STATUS' ) ) {
 	define( 'ROBOKASSA_PAYMENT_DEBUG_STATUS', false );

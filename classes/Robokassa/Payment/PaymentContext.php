@@ -42,18 +42,19 @@ class PaymentContext {
 		$settings    = new Settings();
 		$credentials = $settings->credentials();
 		$context     = array(
-			'version'           => self::VERSION,
-			'signature_version' => 2,
-			'amount'            => number_format( (float) $order->get_total(), 2, '.', '' ),
-			'currency'          => $this->currency( $order ),
-			'merchant'          => (string) $credentials['login'],
-			'country'           => (string) get_option( 'robokassa_country_code', 'RU' ),
-			'gateway'           => (string) $gatewayId,
-			'test_mode'         => $settings->isTest(),
-			'hold_enabled'      => $settings->flag( 'robokassa_payment_hold_onoff' ),
-			'result_url'        => Util::siteUrl( '/?robokassa=result' ),
-			'order_fingerprint' => $this->orderFingerprint( $order ),
-			'created_at'        => time(),
+			'version'             => self::VERSION,
+			'signature_version'   => 2,
+			'amount'              => number_format( (float) $order->get_total(), 2, '.', '' ),
+			'currency'            => $this->currency( $order ),
+			'merchant'            => (string) $credentials['login'],
+			'country'             => (string) get_option( 'robokassa_country_code', 'RU' ),
+			'gateway'             => (string) $gatewayId,
+			'test_mode'           => $settings->isTest(),
+			'hold_enabled'        => $settings->flag( 'robokassa_payment_hold_onoff' ),
+			'result_url'          => Util::siteUrl( '/?robokassa=result' ),
+			'order_fingerprint'   => $this->orderFingerprint( $order ),
+			'content_fingerprint' => $this->contentFingerprint( $order ),
+			'created_at'          => time(),
 		);
 		$context['fiscal'] = array();
 		foreach ( array( 'sno', 'tax', 'paymentMethod', 'paymentObject', 'paymentObject_shipping', 'paymentObject_fee', 'second_check_paymentObject', 'marking_enabled' ) as $key ) {
@@ -62,13 +63,16 @@ class PaymentContext {
 		}
 		$saved = $this->get( $order );
 		if ( $saved !== null ) {
-			foreach ( array( 'amount', 'currency', 'merchant', 'country', 'gateway', 'test_mode', 'hold_enabled', 'result_url', 'order_fingerprint' ) as $key ) {
+			foreach ( array( 'amount', 'currency', 'merchant', 'country', 'gateway', 'test_mode', 'hold_enabled', 'result_url' ) as $key ) {
 				if ( ! array_key_exists( $key, $saved ) || $saved[ $key ] !== $context[ $key ] ) {
 					$message = $key === 'gateway' && array_key_exists( 'gateway', $saved )
 						? 'Для этого заказа уже сформирован счёт Robokassa с другим способом оплаты. Проверьте, что предыдущая оплата не прошла. Для смены способа оплаты создайте новый заказ.'
 						: 'Параметры ранее созданного платежа изменились. Проверьте его состояние в Robokassa. Для оплаты с другими параметрами создайте отдельный заказ.';
 					return new \WP_Error( 'robokassa_payment_context_changed', $message );
 				}
+			}
+			if ( ! $this->matchesOrder( $order, $saved ) ) {
+				return new \WP_Error( 'robokassa_payment_context_changed', 'Параметры ранее созданного платежа изменились. Проверьте его состояние в Robokassa. Для оплаты с другими параметрами создайте отдельный заказ.' );
 			}
 			return $saved;
 		}
@@ -149,8 +153,9 @@ class PaymentContext {
 		$current     = $this->canonicalAmount( number_format( (float) $order->get_total(), 2, '.', '' ) );
 		$expected    = $context === null ? $current : $this->canonicalAmount( $context['amount'] );
 		$fingerprint = $context['order_fingerprint'] ?? '';
-		$reasons     = array();
-		$capture     = $order->get_meta( HoldService::META_KEY, true );
+		$captureFingerprint = false;
+		$reasons = array();
+		$capture = $order->get_meta( HoldService::META_KEY, true );
 		if ( $context !== null && is_array( $capture ) && ( $capture['action'] ?? '' ) === 'confirm'
 			&& in_array( $capture['status'] ?? '', array( 'attempted', 'accepted', 'uncertain', 'finished' ), true )
 			&& isset( $capture['amount'], $capture['order_fingerprint'] ) ) {
@@ -159,6 +164,7 @@ class PaymentContext {
 			}
 			$expected    = $this->canonicalAmount( $capture['amount'] );
 			$fingerprint = $capture['order_fingerprint'];
+			$captureFingerprint = true;
 		}
 		$received = $this->canonicalAmount( $amount );
 		if ( $expected === null ) {
@@ -175,7 +181,7 @@ class PaymentContext {
 		if ( $context !== null && $context['currency'] !== $this->currency( $order ) ) {
 			$reasons[] = 'Валюта заказа изменена после создания платежа.';
 		}
-		if ( $context !== null && $fingerprint !== $this->orderFingerprint( $order ) ) {
+		if ( $context !== null && ( $captureFingerprint ? $fingerprint !== $this->orderFingerprint( $order ) : ! $this->matchesOrder( $order, $context ) ) ) {
 			$reasons[] = 'Состав заказа изменён после создания платежа: позиции, количество, названия или суммы товаров, сборов либо доставки не совпадают с сохранённым снимком.';
 		}
 		return $reasons;
@@ -220,6 +226,86 @@ class PaymentContext {
 		return method_exists( $order, 'get_currency' )
 			? (string) $order->get_currency()
 			: (string) get_option( 'woocommerce_currency', 'RUB' );
+	}
+
+	private function contentFingerprint( \WC_Order $order ) {
+		$positions = array();
+		foreach ( array( 'line_item', 'fee', 'shipping' ) as $type ) {
+			foreach ( $order->get_items( $type ) as $item ) {
+				$positions[] = array(
+					$type,
+					method_exists( $item, 'get_product_id' ) ? (int) $item->get_product_id() : 0,
+					method_exists( $item, 'get_variation_id' ) ? (int) $item->get_variation_id() : 0,
+					(string) $item->get_name(),
+					$this->canonicalAmount( (string) $item->get_quantity() ),
+					$this->canonicalAmount( (string) $item->get_total() ),
+					method_exists( $item, 'get_total_tax' ) ? $this->canonicalAmount( (string) $item->get_total_tax() ) : '0.',
+				);
+			}
+		}
+		$positions = array_map( 'wp_json_encode', $positions );
+		sort( $positions, SORT_STRING );
+		return hash( 'sha256', wp_json_encode( $positions ) );
+	}
+
+	private function matchesOrder( \WC_Order $order, array $context ) {
+		if ( array_key_exists( 'content_fingerprint', $context ) ) {
+			return is_string( $context['content_fingerprint'] ) && hash_equals( $context['content_fingerprint'], $this->contentFingerprint( $order ) );
+		}
+		if ( ( $context['order_fingerprint'] ?? '' ) === $this->orderFingerprint( $order ) ) {
+			return true;
+		}
+		if ( ! isset( $context['order_fingerprint'] ) || ! is_string( $context['order_fingerprint'] )
+			|| ! preg_match( '/^[a-f0-9]{64}$/D', $context['order_fingerprint'] )
+			|| empty( $context['receipt']['items'] ) || ! is_array( $context['receipt']['items'] ) ) {
+			return false;
+		}
+		try {
+			$builder = new ReceiptBuilder();
+			if ( ! method_exists( $builder, 'buildCurrent' ) ) {
+				return false;
+			}
+			$receipt = $builder->buildCurrent( $order );
+			return $this->receiptFingerprint( $context['receipt'] ) === $this->receiptFingerprint( $receipt );
+		} catch ( \Throwable $error ) {
+			return false;
+		}
+	}
+
+	private function receiptFingerprint( array $receipt ) {
+		if ( empty( $receipt['items'] ) || ! is_array( $receipt['items'] ) ) {
+			throw new \InvalidArgumentException( 'Некорректный состав сохранённого чека Robokassa.' );
+		}
+		$items = array();
+		foreach ( $receipt['items'] as $item ) {
+			if ( ! is_array( $item ) || ! isset( $item['name'], $item['quantity'], $item['sum'] ) ) {
+				throw new \InvalidArgumentException( 'Некорректная позиция сохранённого чека Robokassa.' );
+			}
+			foreach ( array( 'quantity', 'sum', 'cost' ) as $key ) {
+				if ( array_key_exists( $key, $item ) ) {
+					$value = $this->canonicalAmount( $item[ $key ] );
+					if ( $value === null || ( $key === 'quantity' && $value === '0.' ) ) {
+						throw new \InvalidArgumentException( 'Некорректная сумма или количество в чеке Robokassa.' );
+					}
+					$item[ $key ] = $value;
+				}
+			}
+			$items[] = wp_json_encode( $this->sortReceiptFields( $item ) );
+		}
+		sort( $items, SORT_STRING );
+		$receipt['items'] = $items;
+		return hash( 'sha256', wp_json_encode( $this->sortReceiptFields( $receipt ) ) );
+	}
+
+	private function sortReceiptFields( array $fields ) {
+		foreach ( $fields as &$value ) {
+			if ( is_array( $value ) ) {
+				$value = $this->sortReceiptFields( $value );
+			}
+		}
+		unset( $value );
+		ksort( $fields );
+		return $fields;
 	}
 
 	public function orderFingerprint( \WC_Order $order ) {

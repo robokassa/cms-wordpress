@@ -10,6 +10,10 @@ class ReceiptBuilder {
 		if ( is_array( $context ) && isset( $context['receipt'] ) && is_array( $context['receipt'] ) ) {
 			return $context['receipt'];
 		}
+		return $this->buildCurrent( $order );
+	}
+
+	public function buildCurrent( \WC_Order $order ) {
 		$receipt = $this->buildPaymentReceipt( $order, false );
 		if ( $this->sumItems( $receipt['items'] ?? array() ) !== $this->money( $order->get_total() ) ) {
 			\robokassa_payment_DEBUG( 'receipt_total_mismatch' );
