@@ -4,6 +4,8 @@ namespace Robokassa\Payment;
 
 class PaymentRenderer {
 
+	private const SBP_QR_SIZE = 280;
+
 	private $mrh_login;
 	private $mrh_pass1;
 
@@ -78,7 +80,7 @@ class PaymentRenderer {
 		$html .= '<div class="robokassa-sbp-card-label">' . esc_html__( 'QR-код для оплаты', 'robokassa' ) . '</div>';
 		$html .= '<div class="robokassa-sbp-card-caption">' . esc_html__( 'Откройте банковское приложение и отсканируйте код.', 'robokassa' ) . '</div>';
 		$html .= '<div class="robokassa-sbp-qr-shell">';
-		$html .= '<div id="' . esc_attr( $containerId ) . '" class="robokassa-sbp-qr"></div>';
+		$html .= '<div id="' . esc_attr( $containerId ) . '" class="robokassa-sbp-qr" style="width: ' . self::SBP_QR_SIZE . 'px"></div>';
 		$html .= '</div>';
 		$html .= '</div>';
 		$html .= '</div>';
@@ -142,7 +144,7 @@ class PaymentRenderer {
 			'Shp_result_url'  => ( Util::siteUrl( '/?robokassa=result' ) ),
 			'onpaymentlink'   => '__ROBO_SBPPAYMENTLINK__',
 			'qrContainerId'   => $containerId,
-			'qrContainerSize' => 280,
+			'qrContainerSize' => self::SBP_QR_SIZE,
 		);
 
 		if ( $receipt !== '' ) {

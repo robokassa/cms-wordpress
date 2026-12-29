@@ -205,6 +205,16 @@
 		startIframeCloseWatcher(config, state);
 	}
 
+	function fitSbpQr(qr) {
+		// масштабируем iframe целиком, так как размер кода внутри него задан при создании платежа
+		var observer = new ResizeObserver(function(entries){
+			var scale = entries[0].contentRect.width / qr.offsetWidth;
+			qr.style.transform = scale < 1 ? 'scale(' + scale + ')' : '';
+		});
+
+		observer.observe(qr.parentElement);
+	}
+
 	function initWrapper(wrapper) {
 		if (!wrapper || wrapper.dataset.robokassaRedirectInitialized === '1') {
 			return;
@@ -263,6 +273,10 @@
 	}
 
 	onReady(function(){
+		if (window.ResizeObserver) {
+			document.querySelectorAll('.robokassa-sbp-qr').forEach(fitSbpQr);
+		}
+
 		scanWrappers(document);
 		startIframeRedirectWatcher();
 

@@ -57,6 +57,45 @@ for (const type of ['classic', 'blocks']) {
   });
 }
 
+test('SBP: the full QR stays visible when the payment card resizes', async ({ page, baseURL }) => {
+  const form = wp(['eval', `echo (new Robokassa\\Payment\\PaymentRenderer('fixture', 'test'))->render('', [
+    'MrchLogin' => 'fixture', 'OutSum' => '100.00', 'InvId' => 42, 'Email' => 'buyer@example.test'
+  ], 'robokassa_sbp');`], { capture: true }).stdout;
+  const assets = `${baseURL}/wp-content/plugins/${process.env.ROBOKASSA_PACKAGED_SLUG || 'robokassa'}/assets`;
+  await page.route('https://auth.robokassa.ru/**', (route) => route.fulfill({
+    contentType: 'application/javascript',
+    body: `window.Robokassa = { pay: { startOp({ qrContainerId, qrContainerSize }) {
+      const frame = document.createElement('iframe');
+      frame.style.cssText = 'width:100%;border:none;height:' + qrContainerSize + 'px';
+      frame.style.maxWidth = qrContainerSize + 'px';
+      document.getElementById(qrContainerId).appendChild(frame);
+    } } };`,
+  }));
+  await page.setViewportSize({ width: 402, height: 874 });
+  await page.setContent(`<!doctype html>
+    <link rel="stylesheet" href="${assets}/css/robokassa-redirect.css">
+    <body style="margin:0;padding:0 7.5%;font-size:17px">
+    ${form}<script src="${assets}/js/robokassa-redirect.js"></script>`);
+
+  const frame = page.locator('.robokassa-sbp-qr iframe');
+  for (const width of [402, 874, 320]) {
+    await page.setViewportSize({ width, height: 874 });
+    await expect.poll(() => frame.evaluate((iframe) => {
+      const shell = iframe.closest('.robokassa-sbp-qr-shell');
+      const card = shell.closest('.robokassa-sbp-card').getBoundingClientRect();
+      const box = shell.getBoundingClientRect();
+      const qr = iframe.getBoundingClientRect();
+      const gap = parseFloat(getComputedStyle(shell).paddingLeft) + shell.clientLeft;
+      const gaps = [qr.left - box.left, box.right - qr.right, qr.top - box.top, box.bottom - qr.bottom];
+      return {
+        fitsCard: box.left >= card.left && box.right <= card.right,
+        fillsSquare: gaps.every((value) => Math.abs(value - gap) < 1),
+        frameSize: [iframe.clientWidth, iframe.clientHeight],
+      };
+    })).toEqual({ fitsCard: true, fillsSquare: true, frameSize: [280, 280] });
+  }
+});
+
 test('admin: settings are saved through the registered Settings API', async ({ page }) => {
   await page.goto('/wp-login.php');
   await expect(page.locator('#user_login')).toBeFocused();
